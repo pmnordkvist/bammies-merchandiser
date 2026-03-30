@@ -1,0 +1,19 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "39180edc7344cde07c17d5261c067028"
+name = "Bammies Merchandising"
+application_url = "http://localhost:3000"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2026-04"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "write_content,read_themes,write_themes"
+
+[auth]
+redirect_urls = [ "http://localhost:3000/api/shopify-callback" ]
