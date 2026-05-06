@@ -18,7 +18,7 @@ interface GeneratedPage {
   url: string;
 }
 
-type Tab = "generate" | "pages" | "templates";
+type Tab = "generate" | "pages" | "templates" | "klaviyo";
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
@@ -35,34 +35,30 @@ function FileUpload({
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1.5">
+      <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
         Reference documents{" "}
-        <span className="text-gray-400 font-normal">(optional)</span>
+        <span className="font-normal" style={{ color: "rgb(118 30 11 / 0.4)" }}>(optional)</span>
       </label>
       <div
-        className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center cursor-pointer hover:border-green-400 transition-colors"
+        className="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors"
+        style={{ borderColor: "rgb(118 30 11 / 0.15)", background: "#fffaf7" }}
+        onMouseEnter={e => (e.currentTarget.style.borderColor = "rgb(255 168 145)")}
+        onMouseLeave={e => (e.currentTarget.style.borderColor = "rgb(118 30 11 / 0.15)")}
         onClick={() => inputRef.current?.click()}
       >
-        <svg className="w-8 h-8 text-gray-300 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <svg className="w-7 h-7 mx-auto mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "rgb(118 30 11 / 0.25)" }}>
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
-        <p className="text-sm text-gray-500">Click to upload PDFs, text files, or images</p>
-        <p className="text-xs text-gray-400 mt-1">Product specs, brand guidelines, reference images…</p>
+        <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>Klicka för att ladda upp PDF, text eller bilder</p>
+        <p className="text-xs mt-1" style={{ color: "rgb(118 30 11 / 0.35)" }}>Produktspec, varumärkesguide, referensbilder…</p>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        multiple
-        accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp"
-        onChange={onChange}
-        className="hidden"
-      />
+      <input ref={inputRef} type="file" multiple accept=".pdf,.txt,.md,.png,.jpg,.jpeg,.webp" onChange={onChange} className="hidden" />
       {files.length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {files.map((file, i) => (
-            <li key={i} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
-              <span className="text-sm text-gray-700 truncate max-w-xs">{file.name}</span>
-              <button type="button" onClick={() => onRemove(i)} className="text-gray-400 hover:text-gray-600 ml-2 flex-shrink-0">
+            <li key={i} className="flex items-center justify-between rounded-lg px-3 py-2" style={{ background: "rgb(118 30 11 / 0.05)" }}>
+              <span className="text-sm truncate max-w-xs" style={{ color: "rgb(118 30 11 / 0.8)" }}>{file.name}</span>
+              <button type="button" onClick={() => onRemove(i)} className="ml-2 flex-shrink-0 transition-opacity hover:opacity-60" style={{ color: "rgb(118 30 11 / 0.4)" }}>
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -90,29 +86,27 @@ function SuccessCard({
 }) {
   const url = result.url;
   const shopifyAdminUrl = `https://admin.shopify.com/store/${url.split("/")[2].split(".")[0]}/pages/${result.id}`;
-  const changeLines = changes
-    ? changes.split("\n").map((l) => l.trim()).filter(Boolean)
-    : [];
+  const changeLines = changes ? changes.split("\n").map((l) => l.trim()).filter(Boolean) : [];
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-8">
+    <div className="rounded-2xl border p-8" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
       <div className="text-center mb-6">
-        <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <svg className="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "rgb(255 168 145 / 0.2)" }}>
+          <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "#761e0b" }}>
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-1">Page {verb}!</h2>
-        <p className="text-gray-500 text-sm">Your changes are live on your Shopify store.</p>
+        <h2 className="text-xl font-bold mb-1" style={{ color: "#761e0b" }}>Sidan {verb}!</h2>
+        <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>Ändringarna är live i din Shopify-butik.</p>
       </div>
 
       {changeLines.length > 0 && (
-        <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 mb-4">
-          <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide mb-2">Changes made by Claude</p>
+        <div className="rounded-xl p-4 mb-4" style={{ background: "rgb(255 168 145 / 0.12)", border: "1px solid rgb(255 168 145 / 0.4)" }}>
+          <p className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color: "#761e0b" }}>Ändringar av Claude</p>
           <ul className="space-y-1">
             {changeLines.map((line, i) => (
-              <li key={i} className="text-sm text-blue-900 flex gap-2">
-                <span className="text-blue-400 flex-shrink-0">•</span>
+              <li key={i} className="text-sm flex gap-2" style={{ color: "#761e0b" }}>
+                <span style={{ color: "#ffa891" }} className="flex-shrink-0">•</span>
                 <span>{line.replace(/^[•\-\*]\s*/, "")}</span>
               </li>
             ))}
@@ -121,33 +115,106 @@ function SuccessCard({
       )}
 
       <div className="space-y-2 mb-6">
-        <div className="bg-gray-50 rounded-lg p-4">
-          <p className="text-xs text-gray-400 font-medium mb-1">Live page URL</p>
-          <a href={url} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:text-green-700 text-sm font-medium break-all">
+        <div className="rounded-xl p-4" style={{ background: "#fffaf7" }}>
+          <p className="text-xs font-semibold mb-1" style={{ color: "rgb(118 30 11 / 0.4)" }}>Live-URL</p>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium break-all underline underline-offset-2" style={{ color: "#761e0b" }}>
             {url}
           </a>
         </div>
-        <div className="bg-gray-50 rounded-lg p-4">
-          <p className="text-xs text-gray-400 font-medium mb-1">Stored in Shopify Admin</p>
-          <a href={shopifyAdminUrl} target="_blank" rel="noopener noreferrer" className="text-gray-600 hover:text-gray-800 text-sm break-all">
+        <div className="rounded-xl p-4" style={{ background: "#fffaf7" }}>
+          <p className="text-xs font-semibold mb-1" style={{ color: "rgb(118 30 11 / 0.4)" }}>Shopify Admin</p>
+          <a href={shopifyAdminUrl} target="_blank" rel="noopener noreferrer" className="text-sm break-all underline underline-offset-2" style={{ color: "rgb(118 30 11 / 0.65)" }}>
             {shopifyAdminUrl}
           </a>
         </div>
       </div>
 
-      <div className="flex gap-3 justify-center">
-        <a href={url} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
-          View live page
+      <div className="flex gap-3 justify-center flex-wrap">
+        <a href={url} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full text-sm font-semibold transition-colors" style={{ background: "#ffa891", color: "#761e0b" }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#761e0b"; (e.currentTarget as HTMLElement).style.color = "white"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "#ffa891"; (e.currentTarget as HTMLElement).style.color = "#761e0b"; }}>
+          Visa live-sidan
         </a>
-        <a href={shopifyAdminUrl} target="_blank" rel="noopener noreferrer" className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
-          Edit in Shopify
+        <a href={shopifyAdminUrl} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full text-sm font-semibold border transition-colors" style={{ background: "white", color: "#761e0b", borderColor: "rgb(118 30 11 / 0.2)" }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#fffaf7"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "white"; }}>
+          Redigera i Shopify
         </a>
-        <button onClick={onReset} className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
+        <button onClick={onReset} className="px-5 py-2.5 rounded-full text-sm font-semibold border transition-colors" style={{ background: "white", color: "#761e0b", borderColor: "rgb(118 30 11 / 0.2)" }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#fffaf7"; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = "white"; }}>
           {resetLabel}
         </button>
       </div>
     </div>
   );
+}
+
+// ─── Spinner ──────────────────────────────────────────────────────────────────
+
+function Spinner({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg className={`animate-spin ${className}`} fill="none" viewBox="0 0 24 24">
+      <circle className="opacity-20" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-80" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+    </svg>
+  );
+}
+
+// ─── Primary button ───────────────────────────────────────────────────────────
+
+function PrimaryButton({
+  children,
+  disabled,
+  type = "button",
+  onClick,
+  className = "",
+  color = "peach",
+}: {
+  children: React.ReactNode;
+  disabled?: boolean;
+  type?: "button" | "submit";
+  onClick?: () => void;
+  className?: string;
+  color?: "peach" | "brand";
+}) {
+  const bg = color === "brand" ? "#761e0b" : "#ffa891";
+  const fg = color === "brand" ? "white" : "#761e0b";
+  const hoverBg = color === "brand" ? "#5a1708" : "#761e0b";
+  const hoverFg = "white";
+
+  return (
+    <button
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex items-center justify-center gap-2 rounded-full font-semibold text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
+      style={{ background: bg, color: fg }}
+      onMouseEnter={e => { if (!disabled) { (e.currentTarget as HTMLElement).style.background = hoverBg; (e.currentTarget as HTMLElement).style.color = hoverFg; } }}
+      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = bg; (e.currentTarget as HTMLElement).style.color = fg; }}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ─── Input / Textarea ─────────────────────────────────────────────────────────
+
+const inputClass = "w-full px-4 py-2.5 rounded-xl border text-sm transition-shadow outline-none focus:ring-2 focus:ring-[#ffa891]/60 focus:border-[#ffa891]";
+const inputStyle = { borderColor: "rgb(118 30 11 / 0.15)", background: "white", color: "#761e0b" };
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+function filterFilesWithSizeCheck(fileList: FileList): File[] {
+  const accepted: File[] = [];
+  for (const f of Array.from(fileList)) {
+    if (f.type.startsWith("image/") && f.size > MAX_IMAGE_BYTES) {
+      alert(`"${f.name}" är ${(f.size / 1024 / 1024).toFixed(1)} MB — bilder måste vara under 5 MB. Filen hoppades över.`);
+    } else {
+      accepted.push(f);
+    }
+  }
+  return accepted;
 }
 
 // ─── Generate tab ─────────────────────────────────────────────────────────────
@@ -156,15 +223,18 @@ function GenerateTab() {
   const [prompt, setPrompt] = useState("");
   const [pageTitle, setPageTitle] = useState("");
   const [files, setFiles] = useState<File[]>([]);
-  const [templateMode, setTemplateMode] = useState<"html" | "existing" | "generate" | "clone">("html");
+  const [templateMode, setTemplateMode] = useState<"html" | "existing" | "clone" | "compose">("compose");
   const [existingTemplates, setExistingTemplates] = useState<string[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [templateFetchError, setTemplateFetchError] = useState<string | null>(null);
-  const [styleReferenceUrl, setStyleReferenceUrl] = useState("");
   const [clonePages, setClonePages] = useState<ShopifyPage[]>([]);
-  const [clonePageId, setClonePageId] = useState<string>("");
+  const [clonePageId, setClonePageId] = useState<string>("homepage");
   const [loadingClonePages, setLoadingClonePages] = useState(false);
+  const [composeRefPages, setComposeRefPages] = useState<ShopifyPage[]>([]);
+  const [composeRefPageId, setComposeRefPageId] = useState<string>("");
+  const [loadingComposeRefPages, setLoadingComposeRefPages] = useState(false);
+  const [publishPage, setPublishPage] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<GeneratedPage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -186,45 +256,48 @@ function GenerateTab() {
       const formData = new FormData();
       formData.append("prompt", prompt);
       formData.append("pageTitle", pageTitle);
-      formData.append("useTemplate", String(templateMode === "generate"));
+      formData.append("composeMode", String(templateMode === "compose"));
       if (templateMode === "existing" && selectedTemplate) {
         formData.append("existingTemplate", selectedTemplate);
       }
       if (templateMode === "clone" && clonePageId) {
         formData.append("clonePageId", clonePageId);
       }
-      if (styleReferenceUrl.trim()) {
-        formData.append("styleReferenceUrl", styleReferenceUrl.trim());
+      if (templateMode === "compose" && composeRefPageId) {
+        formData.append("composeRefPageId", composeRefPageId);
       }
+      formData.append("publishPage", String(publishPage));
       for (const file of files) formData.append("files", file);
 
-      setStatus("Uploading documents…");
+      setStatus("Laddar upp dokument…");
       await new Promise((r) => setTimeout(r, 500));
       setStatus(
-        templateMode === "generate"
-          ? "Generating Shopify theme template with Claude…"
+        templateMode === "compose"
+          ? composeRefPageId
+            ? "Hämtar referenssida och komponerar sektioner…"
+            : "Komponerar sektioner med Claude…"
           : templateMode === "clone"
-          ? "Reading source page structure…"
+          ? "Läser källsidans struktur…"
           : templateMode === "existing"
-          ? "Creating page with existing template…"
-          : "Generating landing page with Claude…"
+          ? "Skapar sida med befintlig mall…"
+          : "Genererar landningssida med Claude…"
       );
 
       const res = await fetch("/api/generate", { method: "POST", body: formData });
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.error || "Generation failed");
+      if (!res.ok) throw new Error(data.error || "Generering misslyckades");
 
       setStatus(
-        templateMode === "generate" || templateMode === "clone"
-          ? "Uploading template to Shopify theme…"
-          : "Publishing to Shopify…"
+        templateMode === "clone" || templateMode === "compose"
+          ? "Laddar upp mall till Shopify-tema…"
+          : "Publicerar till Shopify…"
       );
       await new Promise((r) => setTimeout(r, 300));
       setResult(data.page);
       setStatus("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error ? err.message : "Något gick fel");
       setStatus("");
     } finally {
       setLoading(false);
@@ -237,165 +310,201 @@ function GenerateTab() {
     setPrompt("");
     setPageTitle("");
     setFiles([]);
-    setTemplateMode("html");
+    setTemplateMode("compose");
     setSelectedTemplate("");
-    setStyleReferenceUrl("");
-    setClonePageId("");
+    setClonePageId("homepage");
     setClonePages([]);
+    setComposeRefPageId("");
+    setComposeRefPages([]);
+    setPublishPage(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   if (result) {
-    return <SuccessCard result={result} verb="published" onReset={reset} resetLabel="Generate another" />;
+    return <SuccessCard result={result} verb={publishPage ? "publicerad" : "sparad som utkast"} onReset={reset} resetLabel="Skapa en till" />;
   }
 
+  const modes = [
+    { id: "compose" as const,  label: "Juli-sektioner ✦" },
+    { id: "clone" as const,    label: "Klona sidstruktur" },
+    { id: "existing" as const, label: "Befintlig mall" },
+    { id: "html" as const,     label: "Body HTML" },
+  ];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="rounded-2xl border p-6 space-y-5" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+
+        {/* Page title */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Page title <span className="text-red-500">*</span>
+          <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+            Sidtitel <span style={{ color: "#ffa891" }}>*</span>
           </label>
           <input
             type="text"
             value={pageTitle}
             onChange={(e) => setPageTitle(e.target.value)}
-            placeholder="e.g. Summer Sale 2024"
+            placeholder="t.ex. Sommarkampanj 2025"
             required
-            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            className={inputClass}
+            style={inputStyle}
           />
         </div>
+
+        {/* Prompt */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Describe your landing page <span className="text-red-500">*</span>
+          <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+            Beskriv din landningssida <span style={{ color: "#ffa891" }}>*</span>
           </label>
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="e.g. A landing page for our new line of eco-friendly water bottles. Target audience is fitness enthusiasts. Emphasize sustainability, durability, and BPA-free materials. Include a 20% off launch promo."
-            required
+            placeholder="t.ex. En startsida för vår nya sommarserie av blöjor. Lyft fram mjukheten i bambu, 12h läckageskydd och fri frakt. Inkludera erbjudandet 15% på första prenumerationen."
+            required={templateMode !== "existing"}
             rows={5}
-            className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none"
+            className={`${inputClass} resize-none`}
+            style={inputStyle}
           />
         </div>
+
         <FileUpload
           files={files}
-          onChange={(e) => e.target.files && setFiles(Array.from(e.target.files))}
+          onChange={(e) => e.target.files && setFiles(filterFilesWithSizeCheck(e.target.files))}
           onRemove={removeFile}
           inputRef={fileInputRef}
         />
 
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-3">
-          <p className="text-sm font-medium text-gray-800">Page template</p>
+        {/* Template mode picker */}
+        <div className="rounded-xl border p-4 space-y-3" style={{ background: "#fffaf7", borderColor: "rgb(118 30 11 / 0.08)" }}>
+          <p className="text-sm font-bold" style={{ color: "#761e0b" }}>Sidmall</p>
           <div className="grid grid-cols-2 gap-2">
-            {(["html", "existing", "generate", "clone"] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={async () => {
-                  setTemplateMode(mode);
-                  if (mode === "existing" && existingTemplates.length === 0) {
-                    setLoadingTemplates(true);
-                    setTemplateFetchError(null);
-                    try {
-                      const res = await fetch("/api/templates");
-                      const data = await res.json();
-                      if (res.ok) {
-                        setExistingTemplates(data.templates);
-                        if (data.templates.length > 0) setSelectedTemplate(data.templates[0]);
-                      } else {
-                        setTemplateFetchError(data.error || `Request failed (${res.status})`);
+            {modes.map(({ id, label }) => {
+              const active = templateMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={async () => {
+                    setTemplateMode(id);
+                    if (id === "existing" && existingTemplates.length === 0) {
+                      setLoadingTemplates(true);
+                      setTemplateFetchError(null);
+                      try {
+                        const res = await fetch("/api/templates");
+                        const data = await res.json();
+                        if (res.ok) {
+                          setExistingTemplates(data.templates);
+                          if (data.templates.length > 0) setSelectedTemplate(data.templates[0]);
+                        } else {
+                          setTemplateFetchError(data.error || `Misslyckades (${res.status})`);
+                        }
+                      } catch (e) {
+                        setTemplateFetchError(e instanceof Error ? e.message : "Nätverksfel");
+                      } finally {
+                        setLoadingTemplates(false);
                       }
-                    } catch (e) {
-                      setTemplateFetchError(e instanceof Error ? e.message : "Network error");
-                    } finally {
-                      setLoadingTemplates(false);
                     }
-                  }
-                  if (mode === "clone" && clonePages.length === 0) {
-                    setLoadingClonePages(true);
-                    try {
-                      const res = await fetch("/api/pages");
-                      const data = await res.json();
-                      if (res.ok) {
-                        setClonePages(data.pages);
-                        if (data.pages.length > 0) setClonePageId(String(data.pages[0].id));
-                      }
-                    } catch {
-                      // ignore
-                    } finally {
-                      setLoadingClonePages(false);
+                    if (id === "clone" && clonePages.length === 0) {
+                      setLoadingClonePages(true);
+                      try {
+                        const res = await fetch("/api/pages");
+                        const data = await res.json();
+                        if (res.ok) setClonePages(data.pages);
+                      } catch { /* ignore */ }
+                      finally { setLoadingClonePages(false); }
                     }
-                  }
-                }}
-                className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors text-left ${
-                  templateMode === mode
-                    ? mode === "generate"
-                      ? "bg-purple-600 border-purple-600 text-white"
-                      : mode === "existing"
-                      ? "bg-blue-600 border-blue-600 text-white"
-                      : mode === "clone"
-                      ? "bg-orange-500 border-orange-500 text-white"
-                      : "bg-gray-800 border-gray-800 text-white"
-                    : "bg-white border-gray-200 text-gray-600 hover:border-gray-300"
-                }`}
-              >
-                {mode === "html" && "Body HTML"}
-                {mode === "existing" && "Use existing template"}
-                {mode === "generate" && "Generate new template"}
-                {mode === "clone" && "Clone page structure"}
-              </button>
-            ))}
+                  }}
+                  className="px-3 py-2 rounded-lg text-xs font-semibold border transition-all text-left"
+                  style={{
+                    background: active ? "#761e0b" : "white",
+                    color: active ? "white" : "rgb(118 30 11 / 0.65)",
+                    borderColor: active ? "#761e0b" : "rgb(118 30 11 / 0.15)",
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
 
-          {templateMode === "html" && (
-            <p className="text-xs text-gray-400">Claude generates raw HTML stored directly in the page body.</p>
-          )}
-
-          {templateMode === "generate" && (
+          {templateMode === "compose" && (
             <div className="space-y-2">
-              <p className="text-xs text-gray-400">Claude generates a Liquid section + JSON template, uploaded to your active theme. Editable in the theme editor.</p>
+              <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>
+                Claude väljer och konfigurerar Bammies befintliga Juli Theme-sektioner (hero, marquee, love-shape, produkt-tiles m.fl.) utifrån din brief. Sidan ser ut precis som resten av sajten och är fullt redigerbar i tema-editorn.
+              </p>
               <div>
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Style reference URL <span className="text-gray-400 font-normal">(optional — paste an existing page to match its look)</span>
+                <label className="block text-xs font-semibold mb-1" style={{ color: "rgb(118 30 11 / 0.6)" }}>
+                  Referenssida{" "}
+                  <span className="font-normal" style={{ color: "rgb(118 30 11 / 0.35)" }}>(valfritt)</span>
                 </label>
-                <input
-                  type="url"
-                  value={styleReferenceUrl}
-                  onChange={(e) => setStyleReferenceUrl(e.target.value)}
-                  placeholder="https://www.thebammies.com/pages/about-us"
-                  className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                />
+                {loadingComposeRefPages ? (
+                  <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar sidor…</p>
+                ) : (
+                  <select
+                    value={composeRefPageId}
+                    onChange={(e) => setComposeRefPageId(e.target.value)}
+                    onFocus={async () => {
+                      if (composeRefPages.length === 0 && !loadingComposeRefPages) {
+                        setLoadingComposeRefPages(true);
+                        try {
+                          const res = await fetch("/api/pages");
+                          const data = await res.json();
+                          if (res.ok) setComposeRefPages(data.pages);
+                        } catch { /* ignore */ }
+                        finally { setLoadingComposeRefPages(false); }
+                      }
+                    }}
+                    className={inputClass}
+                    style={inputStyle}
+                  >
+                    <option value="">Ingen referenssida</option>
+                    <option value="homepage">Startsida</option>
+                    {composeRefPages.map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {composeRefPageId && (
+                  <p className="text-xs mt-1" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+                    Claude använder sidan som inspirationskälla för sektionsval och innehållston — strukturen komponeras ändå fritt utifrån din brief.
+                  </p>
+                )}
               </div>
             </div>
+          )}
+
+          {templateMode === "html" && (
+            <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>Claude genererar råHTML som lagras direkt i sidans body. Passar för enkla informationssidor.</p>
           )}
 
           {templateMode === "existing" && (
             <div>
               {loadingTemplates ? (
-                <p className="text-xs text-gray-400">Loading templates…</p>
+                <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar mallar…</p>
               ) : templateFetchError ? (
-                <p className="text-xs text-red-400">Error: {templateFetchError}</p>
+                <p className="text-xs" style={{ color: "#ef4444" }}>Fel: {templateFetchError}</p>
               ) : existingTemplates.length === 0 ? (
-                <p className="text-xs text-red-400">Could not find any page templates in your active theme.</p>
+                <p className="text-xs" style={{ color: "#ef4444" }}>Inga sidmallar hittades i det aktiva temat.</p>
               ) : (
                 <>
                   <select
                     value={selectedTemplate}
                     onChange={(e) => setSelectedTemplate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className={inputClass}
+                    style={inputStyle}
                   >
                     {existingTemplates.map((t) => (
                       <option key={t} value={t}>
-                        {t === "" ? "Default (templates/page.json)" : t}
+                        {t === "" ? "Standard (templates/page.json)" : t}
                       </option>
                     ))}
                   </select>
-                  <p className="text-xs text-gray-400 mt-1.5">
+                  <p className="text-xs mt-1.5" style={{ color: "rgb(118 30 11 / 0.45)" }}>
                     {selectedTemplate === ""
-                      ? "Page will use the default page template. Body HTML will be rendered via {{ page.content }}."
-                      : <>Page will be created with <code className="bg-gray-100 px-1 rounded">template_suffix: {selectedTemplate}</code> and empty body.</>}
+                      ? "Sidan använder standardmallen. Body HTML renderas via {{ page.content }}."
+                      : <><code className="px-1 rounded text-xs" style={{ background: "rgb(118 30 11 / 0.08)" }}>template_suffix: {selectedTemplate}</code> — tom body.</>}
                   </p>
                 </>
               )}
@@ -404,22 +513,22 @@ function GenerateTab() {
 
           {templateMode === "clone" && (
             <div className="space-y-2">
-              <p className="text-xs text-gray-400">
-                Copies the drag-and-drop section structure of an existing page and fills it with new content generated by Claude. The new page will look and feel like the source but with different text.
+              <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>
+                Kopierar den befintliga sidans drag-och-släpp-struktur och fyller den med nytt innehåll av Claude.
               </p>
               {loadingClonePages ? (
-                <p className="text-xs text-gray-400">Loading pages…</p>
-              ) : clonePages.length === 0 ? (
-                <p className="text-xs text-red-400">No pages found in your store.</p>
+                <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar sidor…</p>
               ) : (
                 <select
                   value={clonePageId}
                   onChange={(e) => setClonePageId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                  className={inputClass}
+                  style={inputStyle}
                 >
+                  <option value="homepage">Startsida (templates/index.json)</option>
                   {clonePages.map((p) => (
                     <option key={p.id} value={String(p.id)}>
-                      {p.title} {p.template_suffix ? `(${p.template_suffix})` : "(default template)"}
+                      {p.title} {p.template_suffix ? `(${p.template_suffix})` : "(standardmall)"}
                     </option>
                   ))}
                 </select>
@@ -429,54 +538,67 @@ function GenerateTab() {
         </div>
       </div>
 
+      {/* Publish toggle */}
+      <div className="flex items-center justify-between rounded-xl px-4 py-3" style={{ background: "white", border: "1px solid rgb(118 30 11 / 0.1)" }}>
+        <div>
+          <p className="text-sm font-semibold" style={{ color: "#761e0b" }}>Publicera direkt</p>
+          <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>{publishPage ? "Sidan blir synlig för besökare omedelbart" : "Sparas som utkast — synlig bara i Shopify Admin"}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPublishPage((v) => !v)}
+          className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200"
+          style={{ background: publishPage ? "#761e0b" : "rgb(118 30 11 / 0.15)" }}
+          role="switch"
+          aria-checked={publishPage}
+        >
+          <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${publishPage ? "translate-x-5" : "translate-x-0"}`} />
+        </button>
+      </div>
+
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="rounded-xl px-4 py-3 border" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+          <p className="text-sm" style={{ color: "#b91c1c" }}>{error}</p>
         </div>
       )}
 
-      <button
+      <PrimaryButton
         type="submit"
         disabled={
           loading ||
           !pageTitle.trim() ||
           (templateMode !== "existing" && !prompt.trim()) ||
-          (templateMode === "existing" && !selectedTemplate) ||
+          (templateMode === "existing" && (!selectedTemplate || selectedTemplate === "")) ||
           (templateMode === "clone" && !clonePageId)
         }
-        className="w-full py-3 bg-green-600 text-white rounded-lg font-medium text-sm hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+        className="w-full py-3.5"
       >
         {loading ? (
-          <>
-            <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-            {status || "Working…"}
-          </>
+          <><Spinner className="w-4 h-4" />{status || "Arbetar…"}</>
         ) : (
           <>
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
             {templateMode === "existing"
-              ? "Create page with template"
-              : templateMode === "generate"
-              ? "Generate template & publish"
+              ? "Skapa sida med mall"
+              : templateMode === "compose"
+              ? "Komponera sektioner & publicera"
               : templateMode === "clone"
-              ? "Clone structure & publish"
-              : "Generate & publish to Shopify"}
+              ? "Klona struktur & publicera"
+              : "Generera & publicera till Shopify"}
           </>
         )}
-      </button>
-      <p className="text-center text-xs text-gray-400">
-        {templateMode === "generate"
-          ? "Claude generates a Liquid section + JSON template uploaded to your active theme."
+      </PrimaryButton>
+
+      <p className="text-center text-xs" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+        {templateMode === "compose"
+          ? "Claude bygger sidan med Bammies befintliga Juli Theme-sektioner — samma utseende som resten av sajten."
           : templateMode === "existing"
-          ? "Creates a page pointing at the selected template — no content generation."
+          ? "Skapar en sida som pekar på den valda mallen — ingen innehållsgenerering."
           : templateMode === "clone"
-          ? "Claude fills the source page's section structure with new content and saves it as a new template."
-          : "Claude generates HTML published directly into the page body."}
+          ? "Claude fyller källsidans sektionsstruktur med nytt innehåll och sparar det som en ny mall."
+          : "Claude genererar HTML som publiceras direkt i sidans body."}
       </p>
     </form>
   );
@@ -508,18 +630,16 @@ function EditTab() {
     try {
       const res = await fetch("/api/pages");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load pages");
+      if (!res.ok) throw new Error(data.error || "Kunde inte ladda sidor");
       setPages(data.pages);
     } catch (err) {
-      setPagesError(err instanceof Error ? err.message : "Failed to load pages");
+      setPagesError(err instanceof Error ? err.message : "Kunde inte ladda sidor");
     } finally {
       setLoadingPages(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchPages();
-  }, [fetchPages]);
+  useEffect(() => { fetchPages(); }, [fetchPages]);
 
   const removeFile = (i: number) => {
     setFiles((prev) => prev.filter((_, idx) => idx !== i));
@@ -533,28 +653,23 @@ function EditTab() {
     setError(null);
     setResult(null);
     setChanges(undefined);
-
     try {
       const formData = new FormData();
       formData.append("prompt", prompt);
       for (const file of files) formData.append("files", file);
-
-      setStatus("Fetching current page…");
+      setStatus("Hämtar aktuell sida…");
       await new Promise((r) => setTimeout(r, 300));
-      setStatus("Editing with Claude…");
-
+      setStatus("Redigerar med Claude…");
       const res = await fetch(`/api/pages/${selectedPage.id}`, { method: "PUT", body: formData });
       const data = await res.json();
-
-      if (!res.ok) throw new Error(data.error || "Edit failed");
-
-      setStatus("Saving to Shopify…");
+      if (!res.ok) throw new Error(data.error || "Redigering misslyckades");
+      setStatus("Sparar till Shopify…");
       await new Promise((r) => setTimeout(r, 300));
       setResult(data.page);
       setChanges(data.changes);
       setStatus("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(err instanceof Error ? err.message : "Något gick fel");
       setStatus("");
     } finally {
       setLoading(false);
@@ -562,24 +677,15 @@ function EditTab() {
   };
 
   const resetEdit = () => {
-    setResult(null);
-    setChanges(undefined);
-    setError(null);
-    setPrompt("");
-    setFiles([]);
-    setSelectedPage(null);
-    setPublished(true);
+    setResult(null); setChanges(undefined); setError(null);
+    setPrompt(""); setFiles([]); setSelectedPage(null); setPublished(true);
     if (fileInputRef.current) fileInputRef.current.value = "";
     fetchPages();
   };
 
   const backToList = () => {
-    setSelectedPage(null);
-    setPrompt("");
-    setFiles([]);
-    setError(null);
-    setResult(null);
-    setPublished(true);
+    setSelectedPage(null); setPrompt(""); setFiles([]);
+    setError(null); setResult(null); setPublished(true);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -589,17 +695,14 @@ function EditTab() {
   };
 
   const handleDelete = async (page: ShopifyPage) => {
-    if (!confirm(`Delete the template files for "${page.title}" (${page.template_suffix})? The page itself will remain but will fall back to the default template. This cannot be undone.`)) return;
+    if (!confirm(`Ta bort mallfilerna för "${page.title}" (${page.template_suffix})? Sidan faller tillbaka till standardmallen. Kan inte ångras.`)) return;
     setDeletingId(page.id);
     try {
       const res = await fetch(`/api/pages/${page.id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Delete failed");
-      }
+      if (!res.ok) { const data = await res.json(); throw new Error(data.error || "Borttagning misslyckades"); }
       await fetchPages();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Delete failed");
+      alert(err instanceof Error ? err.message : "Borttagning misslyckades");
     } finally {
       setDeletingId(null);
     }
@@ -615,127 +718,103 @@ function EditTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ published: newValue }),
       });
-      if (!res.ok) {
-        // Revert on failure
-        setPublished(!newValue);
-        const data = await res.json();
-        setError(data.error || "Failed to update publish status");
-      }
-    } catch {
-      setPublished(!newValue);
-      setError("Failed to update publish status");
-    } finally {
-      setPublishToggling(false);
-    }
+      if (!res.ok) { setPublished(!newValue); const data = await res.json(); setError(data.error || "Misslyckades"); }
+    } catch { setPublished(!newValue); setError("Misslyckades att uppdatera publiceringsstatus"); }
+    finally { setPublishToggling(false); }
   };
 
-  // Success state
   if (result) {
-    return <SuccessCard result={result} verb="updated" changes={changes} onReset={resetEdit} resetLabel="Edit another page" />;
+    return <SuccessCard result={result} verb="uppdaterad" changes={changes} onReset={resetEdit} resetLabel="Redigera en annan sida" />;
   }
 
-  // Edit form
   if (selectedPage) {
     return (
-      <form onSubmit={handleEdit} className="space-y-6">
-        <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+      <form onSubmit={handleEdit} className="space-y-5">
+        <div className="rounded-2xl border p-6 space-y-5" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+          {/* Header row */}
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={backToList}
-              className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
-            >
+            <button type="button" onClick={backToList} className="transition-opacity hover:opacity-60 flex-shrink-0" style={{ color: "rgb(118 30 11 / 0.4)" }}>
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
             </button>
             <div className="flex-1">
-              <p className="text-xs text-gray-400">Editing</p>
-              <p className="text-sm font-medium text-gray-900">{selectedPage.title}</p>
+              <p className="text-xs font-semibold" style={{ color: "rgb(118 30 11 / 0.4)" }}>Redigerar</p>
+              <p className="text-sm font-bold" style={{ color: "#761e0b" }}>{selectedPage.title}</p>
             </div>
-            <a
-              href={selectedPage.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-green-600 transition-colors flex-shrink-0"
-            >
+            <a href={selectedPage.url} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-xs font-semibold flex-shrink-0 transition-opacity hover:opacity-70"
+              style={{ color: "#761e0b" }}>
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
-              View page
+              Visa sida
             </a>
           </div>
 
-          <div className="border-t border-gray-100 pt-4 flex items-center justify-between">
+          {/* Publish toggle */}
+          <div className="border-t pt-4 flex items-center justify-between" style={{ borderColor: "rgb(118 30 11 / 0.08)" }}>
             <div>
-              <p className="text-sm font-medium text-gray-700">Published</p>
-              <p className="text-xs text-gray-400">{published ? "Visible to visitors on your store" : "Hidden — draft mode"}</p>
+              <p className="text-sm font-semibold" style={{ color: "#761e0b" }}>Publicerad</p>
+              <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>{published ? "Synlig för besökare" : "Dold — utkastläge"}</p>
             </div>
             <button
               type="button"
               onClick={() => handleTogglePublished(!published)}
               disabled={publishToggling}
-              className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed ${published ? "bg-green-600" : "bg-gray-200"}`}
+              className="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ background: published ? "#761e0b" : "rgb(118 30 11 / 0.15)" }}
               role="switch"
               aria-checked={published}
             >
-              <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${published ? "translate-x-5" : "translate-x-0"}`} />
+              <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ${published ? "translate-x-5" : "translate-x-0"}`} />
             </button>
           </div>
 
-          <div className="border-t border-gray-100 pt-5">
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
-              What changes should Claude make? <span className="text-red-500">*</span>
+          {/* Edit prompt */}
+          <div className="border-t pt-5" style={{ borderColor: "rgb(118 30 11 / 0.08)" }}>
+            <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+              Vilka ändringar ska Claude göra? <span style={{ color: "#ffa891" }}>*</span>
             </label>
             <textarea
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g. Change the hero headline to emphasize free shipping. Add a testimonials section with 3 reviews. Update the CTA button colour to red."
+              placeholder="t.ex. Ändra hero-rubriken till att lyfta fram fri frakt. Lägg till ett testimonials-avsnitt med 3 recensioner. Uppdatera CTA-knappens färg till röd."
               required
               rows={5}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none"
+              className={`${inputClass} resize-none`}
+              style={inputStyle}
             />
           </div>
 
           <FileUpload
             files={files}
-            onChange={(e) => e.target.files && setFiles(Array.from(e.target.files))}
+            onChange={(e) => e.target.files && setFiles(filterFilesWithSizeCheck(e.target.files))}
             onRemove={removeFile}
             inputRef={fileInputRef}
           />
         </div>
 
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3">
-            <p className="text-sm text-red-700">{error}</p>
+          <div className="rounded-xl px-4 py-3 border" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+            <p className="text-sm" style={{ color: "#b91c1c" }}>{error}</p>
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={loading || !prompt.trim()}
-          className="w-full py-3 bg-green-600 text-white rounded-lg font-medium text-sm hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-        >
+        <PrimaryButton type="submit" disabled={loading || !prompt.trim()} className="w-full py-3.5">
           {loading ? (
-            <>
-              <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-              </svg>
-              {status || "Editing…"}
-            </>
+            <><Spinner className="w-4 h-4" />{status || "Redigerar…"}</>
           ) : (
             <>
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
               </svg>
-              Edit &amp; save to Shopify
+              Redigera &amp; spara till Shopify
             </>
           )}
-        </button>
-        <p className="text-center text-xs text-gray-400">
-          Claude will edit the existing HTML and save the updated version.
+        </PrimaryButton>
+        <p className="text-center text-xs" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+          Claude redigerar befintligt innehåll och sparar den uppdaterade versionen.
         </p>
       </form>
     );
@@ -745,90 +824,75 @@ function EditTab() {
   return (
     <div className="space-y-4">
       {loadingPages ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <svg className="w-6 h-6 animate-spin text-green-600 mx-auto" fill="none" viewBox="0 0 24 24">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
-          <p className="text-sm text-gray-400 mt-3">Loading pages…</p>
+        <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+          <Spinner className="w-6 h-6 mx-auto" style={{ color: "#761e0b" } as React.CSSProperties} />
+          <p className="text-sm mt-3" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar sidor…</p>
         </div>
       ) : pagesError ? (
-        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 flex items-center justify-between">
-          <p className="text-sm text-red-700">{pagesError}</p>
-          <button onClick={fetchPages} className="text-sm text-red-600 underline ml-4">Retry</button>
+        <div className="rounded-xl px-4 py-3 border flex items-center justify-between" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+          <p className="text-sm" style={{ color: "#b91c1c" }}>{pagesError}</p>
+          <button onClick={fetchPages} className="text-sm underline ml-4" style={{ color: "#b91c1c" }}>Försök igen</button>
         </div>
       ) : pages.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <p className="text-gray-500 text-sm">No pages found in your Shopify store.</p>
-          <p className="text-gray-400 text-xs mt-1">Generate a page first using the Generate tab.</p>
+        <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+          <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>Inga sidor hittades.</p>
+          <p className="text-xs mt-1" style={{ color: "rgb(118 30 11 / 0.35)" }}>Generera en sida först via fliken Generera.</p>
         </div>
       ) : (
         <>
-          <p className="text-sm text-gray-500">{pages.length} page{pages.length !== 1 ? "s" : ""} in your store. Click one to edit it with Claude.</p>
+          <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>{pages.length} sida{pages.length !== 1 ? "r" : ""} i din butik. Klicka på en för att redigera med Claude.</p>
           <div className="space-y-2">
             {pages.map((page) => (
-              <div
-                key={page.id}
-                className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center justify-between hover:border-green-400 hover:shadow-sm transition-all group"
-              >
-                <button
-                  onClick={() => handleSelectPage(page)}
-                  className="flex-1 text-left min-w-0"
-                >
+              <div key={page.id} className="rounded-2xl border px-5 py-4 flex items-center justify-between transition-all group cursor-pointer"
+                style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}
+                onMouseEnter={e => (e.currentTarget.style.borderColor = "rgb(255 168 145 / 0.6)")}
+                onMouseLeave={e => (e.currentTarget.style.borderColor = "rgb(118 30 11 / 0.1)")}>
+                <button onClick={() => handleSelectPage(page)} className="flex-1 text-left min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-medium text-gray-900">{page.title}</p>
-                    <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium ${page.published ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}>
-                      {page.published ? "Published" : "Draft"}
+                    <p className="text-sm font-bold" style={{ color: "#761e0b" }}>{page.title}</p>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+                      style={{ background: page.published ? "rgb(255 168 145 / 0.2)" : "rgb(118 30 11 / 0.07)", color: "#761e0b" }}>
+                      {page.published ? "Publicerad" : "Utkast"}
                     </span>
                     {page.template_suffix?.startsWith("lpg-") && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-700">
-                        Template
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
+                        style={{ background: "rgb(255 168 145 / 0.15)", color: "#761e0b" }}>
+                        Mall
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    /{page.handle} · Updated {new Date(page.updated_at).toLocaleDateString()}
+                  <p className="text-xs mt-0.5" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+                    /{page.handle} · Uppdaterad {new Date(page.updated_at).toLocaleDateString("sv-SE")}
                   </p>
                 </button>
                 <div className="flex items-center gap-3 ml-3 flex-shrink-0">
-                  <a
-                    href={page.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="View live page"
-                    className="text-gray-300 hover:text-green-500 transition-colors"
-                  >
+                  <a href={page.url} target="_blank" rel="noopener noreferrer" title="Visa live-sida"
+                    className="transition-opacity hover:opacity-80"
+                    style={{ color: "rgb(118 30 11 / 0.25)" }}
+                    onClick={e => e.stopPropagation()}>
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                     </svg>
                   </a>
-                  <button
-                    onClick={() => handleSelectPage(page)}
-                    title="Edit with Claude"
-                    className="text-gray-300 group-hover:text-green-500 transition-colors"
-                  >
+                  <button onClick={() => handleSelectPage(page)} title="Redigera med Claude"
+                    className="transition-opacity hover:opacity-80"
+                    style={{ color: "rgb(118 30 11 / 0.25)" }}>
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
                   </button>
                   {page.template_suffix?.startsWith("lpg-") && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleDelete(page); }}
-                    title="Delete template files"
-                    disabled={deletingId === page.id}
-                    className="text-gray-300 hover:text-red-500 transition-colors disabled:opacity-40"
-                  >
-                    {deletingId === page.id ? (
-                      <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                      </svg>
-                    ) : (
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    )}
-                  </button>
+                    <button onClick={(e) => { e.stopPropagation(); handleDelete(page); }}
+                      title="Ta bort mallfiler"
+                      disabled={deletingId === page.id}
+                      className="transition-opacity hover:opacity-80 disabled:opacity-40"
+                      style={{ color: "rgb(118 30 11 / 0.25)" }}>
+                      {deletingId === page.id ? <Spinner className="w-4 h-4" /> : (
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      )}
+                    </button>
                   )}
                 </div>
               </div>
@@ -860,21 +924,19 @@ function TemplatesTab() {
     try {
       const res = await fetch("/api/templates/lpg");
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to load templates");
+      if (!res.ok) throw new Error(data.error || "Kunde inte ladda mallar");
       setTemplates(data.templates);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load templates");
+      setError(err instanceof Error ? err.message : "Kunde inte ladda mallar");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchTemplates();
-  }, [fetchTemplates]);
+  useEffect(() => { fetchTemplates(); }, [fetchTemplates]);
 
   const handleDelete = async (slug: string) => {
-    if (!confirm(`Delete template "${slug}" and its section file? Pages using this template will fall back to the default. This cannot be undone.`)) return;
+    if (!confirm(`Ta bort mallen "${slug}" och dess sektionsfil? Sidor som använder mallen faller tillbaka till standard. Kan inte ångras.`)) return;
     setDeletingSlug(slug);
     try {
       const res = await fetch("/api/templates/lpg", {
@@ -882,13 +944,10 @@ function TemplatesTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug }),
       });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Delete failed");
-      }
+      if (!res.ok) { const data = await res.json(); throw new Error(data.error || "Borttagning misslyckades"); }
       setTemplates((prev) => prev.filter((t) => t.slug !== slug));
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Delete failed");
+      alert(err instanceof Error ? err.message : "Borttagning misslyckades");
     } finally {
       setDeletingSlug(null);
     }
@@ -896,51 +955,48 @@ function TemplatesTab() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-        <svg className="w-6 h-6 text-gray-300 animate-spin mx-auto mb-3" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-        <p className="text-sm text-gray-400">Loading templates…</p>
+      <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+        <Spinner className="w-6 h-6 mx-auto" />
+        <p className="text-sm mt-3" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar mallar…</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 flex items-center justify-between">
-        <p className="text-sm text-red-700">{error}</p>
-        <button onClick={fetchTemplates} className="text-sm text-red-600 underline ml-4">Retry</button>
+      <div className="rounded-xl px-4 py-3 border flex items-center justify-between" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+        <p className="text-sm" style={{ color: "#b91c1c" }}>{error}</p>
+        <button onClick={fetchTemplates} className="text-sm underline ml-4" style={{ color: "#b91c1c" }}>Försök igen</button>
       </div>
     );
   }
 
   if (templates.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-        <svg className="w-10 h-10 text-gray-200 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+        <svg className="w-10 h-10 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "rgb(118 30 11 / 0.15)" }}>
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
         </svg>
-        <p className="text-gray-500 text-sm">No generated templates found.</p>
-        <p className="text-gray-400 text-xs mt-1">Templates created by this app (lpg-*) will appear here.</p>
+        <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>Inga genererade mallar hittades.</p>
+        <p className="text-xs mt-1" style={{ color: "rgb(118 30 11 / 0.35)" }}>Mallar skapade av den här appen (lpg-*) visas här.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-500">{templates.length} generated template{templates.length !== 1 ? "s" : ""} in your active theme.</p>
+      <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>{templates.length} genererad{templates.length !== 1 ? "e" : ""} mall{templates.length !== 1 ? "ar" : ""} i ditt aktiva tema.</p>
       <div className="space-y-2">
         {templates.map((t) => (
-          <div
-            key={t.slug}
-            className="bg-white rounded-xl border border-gray-200 px-5 py-4 flex items-center justify-between group hover:border-purple-300 transition-all"
-          >
+          <div key={t.slug} className="rounded-2xl border px-5 py-4 flex items-center justify-between transition-all"
+            style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}
+            onMouseEnter={e => (e.currentTarget.style.borderColor = "rgb(255 168 145 / 0.6)")}
+            onMouseLeave={e => (e.currentTarget.style.borderColor = "rgb(118 30 11 / 0.1)")}>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-900">{t.slug}</p>
+              <p className="text-sm font-bold" style={{ color: "#761e0b" }}>{t.slug}</p>
               <div className="flex gap-3 mt-1">
                 {t.templateKey && (
-                  <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                  <span className="inline-flex items-center gap-1 text-xs" style={{ color: "rgb(118 30 11 / 0.4)" }}>
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
@@ -948,7 +1004,7 @@ function TemplatesTab() {
                   </span>
                 )}
                 {t.sectionKey && (
-                  <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                  <span className="inline-flex items-center gap-1 text-xs" style={{ color: "rgb(118 30 11 / 0.4)" }}>
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
                     </svg>
@@ -957,18 +1013,11 @@ function TemplatesTab() {
                 )}
               </div>
             </div>
-            <button
-              onClick={() => handleDelete(t.slug)}
-              disabled={deletingSlug === t.slug}
-              title="Delete template files"
-              className="text-gray-300 hover:text-red-500 transition-colors disabled:opacity-40 flex-shrink-0 ml-4"
-            >
-              {deletingSlug === t.slug ? (
-                <svg className="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-              ) : (
+            <button onClick={() => handleDelete(t.slug)} disabled={deletingSlug === t.slug}
+              title="Ta bort mallfiler"
+              className="transition-opacity hover:opacity-70 disabled:opacity-40 flex-shrink-0 ml-4"
+              style={{ color: "rgb(118 30 11 / 0.3)" }}>
+              {deletingSlug === t.slug ? <Spinner className="w-5 h-5" /> : (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
@@ -981,39 +1030,462 @@ function TemplatesTab() {
   );
 }
 
+// ─── Klaviyo tab ─────────────────────────────────────────────────────────────
+
+interface KlaviyoTemplateItem {
+  id: string;
+  name: string;
+  html: string;
+  created: string;
+  updated: string;
+}
+
+type KlaviyoView = "list" | "generate" | "edit" | "preview";
+
+function KlaviyoTab() {
+  const [templates, setTemplates] = useState<KlaviyoTemplateItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<KlaviyoView>("list");
+  const [selectedTemplate, setSelectedTemplate] = useState<KlaviyoTemplateItem | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [templateName, setTemplateName] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [productIds, setProductIds] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
+  const [genStatus, setGenStatus] = useState("");
+  const [genResult, setGenResult] = useState<KlaviyoTemplateItem | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [editPrompt, setEditPrompt] = useState("");
+  const [editFiles, setEditFiles] = useState<File[]>([]);
+  const [editing, setEditing] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editStatus, setEditStatus] = useState("");
+  const [editChanges, setEditChanges] = useState<string | undefined>(undefined);
+  const [editResult, setEditResult] = useState<KlaviyoTemplateItem | null>(null);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
+
+  const fetchTemplates = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/klaviyo/templates");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Kunde inte ladda mallar");
+      setTemplates(data.templates);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Kunde inte ladda");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { fetchTemplates(); }, [fetchTemplates]);
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`Ta bort "${name}"? Kan inte ångras.`)) return;
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/klaviyo/templates/${id}`, { method: "DELETE" });
+      if (!res.ok) { const data = await res.json(); throw new Error(data.error || "Borttagning misslyckades"); }
+      setTemplates((prev) => prev.filter((t) => t.id !== id));
+    } catch (err) { alert(err instanceof Error ? err.message : "Borttagning misslyckades"); }
+    finally { setDeletingId(null); }
+  };
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGenerating(true); setGenError(null); setGenResult(null);
+    try {
+      const formData = new FormData();
+      formData.append("templateName", templateName);
+      formData.append("prompt", prompt);
+      if (productIds.trim()) formData.append("productIds", productIds);
+      for (const file of files) formData.append("files", file);
+      setGenStatus("Genererar e-postmall med Claude…");
+      const res = await fetch("/api/klaviyo/templates", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Generering misslyckades");
+      setGenStatus("Sparar till Klaviyo…");
+      await new Promise((r) => setTimeout(r, 300));
+      setGenResult(data.template);
+      setGenStatus("");
+      fetchTemplates();
+    } catch (err) { setGenError(err instanceof Error ? err.message : "Något gick fel"); setGenStatus(""); }
+    finally { setGenerating(false); }
+  };
+
+  const handleEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTemplate) return;
+    setEditing(true); setEditError(null); setEditResult(null); setEditChanges(undefined);
+    try {
+      const formData = new FormData();
+      formData.append("prompt", editPrompt);
+      for (const file of editFiles) formData.append("files", file);
+      setEditStatus("Redigerar mall med Claude…");
+      const res = await fetch(`/api/klaviyo/templates/${selectedTemplate.id}`, { method: "PUT", body: formData });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Redigering misslyckades");
+      setEditStatus("");
+      setEditResult(data.template);
+      setEditChanges(data.changes);
+      fetchTemplates();
+    } catch (err) { setEditError(err instanceof Error ? err.message : "Något gick fel"); setEditStatus(""); }
+    finally { setEditing(false); }
+  };
+
+  const resetGenerate = () => {
+    setGenResult(null); setGenError(null);
+    setTemplateName(""); setPrompt(""); setProductIds(""); setFiles([]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const backToList = () => {
+    setView("list"); setSelectedTemplate(null);
+    setEditPrompt(""); setEditFiles([]); setEditError(null);
+    setEditResult(null); setEditChanges(undefined);
+    setGenResult(null); setGenError(null);
+    resetGenerate();
+  };
+
+  // ── Preview ─────────────────────────────────────────────────────────────────
+  if (view === "preview" && selectedTemplate) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <button onClick={backToList} className="transition-opacity hover:opacity-60" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h2 className="text-lg font-bold flex-1" style={{ color: "#761e0b" }}>{selectedTemplate.name}</h2>
+          <PrimaryButton onClick={() => { setView("edit"); setEditResult(null); setEditChanges(undefined); }} className="px-4 py-2">
+            Redigera med Claude
+          </PrimaryButton>
+        </div>
+        <div className="rounded-2xl border overflow-hidden" style={{ borderColor: "rgb(118 30 11 / 0.1)" }}>
+          <iframe srcDoc={selectedTemplate.html} sandbox="allow-same-origin" className="w-full border-0" style={{ height: "700px" }} title="E-postmall förhandsvisning" />
+        </div>
+      </div>
+    );
+  }
+
+  // ── Generate ────────────────────────────────────────────────────────────────
+  if (view === "generate") {
+    if (genResult) {
+      return (
+        <div className="rounded-2xl border p-8" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "rgb(255 168 145 / 0.2)" }}>
+              <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "#761e0b" }}>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h2 className="text-xl font-bold mb-1" style={{ color: "#761e0b" }}>Mall skapad!</h2>
+            <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>Din e-postmall har sparats i Klaviyo.</p>
+          </div>
+          <div className="rounded-xl p-4 mb-6" style={{ background: "#fffaf7" }}>
+            <p className="text-xs font-semibold mb-1" style={{ color: "rgb(118 30 11 / 0.4)" }}>Mallnamn</p>
+            <p className="text-sm font-bold" style={{ color: "#761e0b" }}>{genResult.name}</p>
+          </div>
+          <div className="flex gap-3 justify-center">
+            <PrimaryButton onClick={() => { setSelectedTemplate(genResult); setView("preview"); setGenResult(null); }} className="px-5 py-2.5">
+              Förhandsgranska
+            </PrimaryButton>
+            <button onClick={backToList} className="px-5 py-2.5 rounded-full text-sm font-semibold border transition-colors"
+              style={{ background: "white", color: "#761e0b", borderColor: "rgb(118 30 11 / 0.2)" }}>
+              Tillbaka till listan
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <button onClick={backToList} className="transition-opacity hover:opacity-60" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h2 className="text-lg font-bold" style={{ color: "#761e0b" }}>Skapa e-postmall</h2>
+        </div>
+        <form onSubmit={handleGenerate} className="space-y-5">
+          <div className="rounded-2xl border p-6 space-y-5" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+            <div>
+              <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+                Mallnamn <span style={{ color: "#ffa891" }}>*</span>
+              </label>
+              <input type="text" value={templateName} onChange={(e) => setTemplateName(e.target.value)}
+                placeholder="t.ex. Sommarnyheter" className={inputClass} style={inputStyle} required />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+                Beskriv e-postmeddelandet <span style={{ color: "#ffa891" }}>*</span>
+              </label>
+              <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)}
+                placeholder="t.ex. Ett nyhetsbrev som marknadsför vår nya sommarkollektion med 3 utvalda produkter, rabattkod SOMMAR20, varm och vänlig ton."
+                rows={4} className={`${inputClass} resize-none`} style={inputStyle} required />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+                Produkt-ID:n <span className="font-normal" style={{ color: "rgb(118 30 11 / 0.4)" }}>(valfritt — kommaseparerade Shopify-produkt-ID:n)</span>
+              </label>
+              <input type="text" value={productIds} onChange={(e) => setProductIds(e.target.value)}
+                placeholder="t.ex. 8012345678, 8012345679" className={inputClass} style={inputStyle} />
+              <p className="text-xs mt-1" style={{ color: "rgb(118 30 11 / 0.4)" }}>Produkter bäddas in dynamiskt via Klaviyo-katalogtaggar — priser uppdateras automatiskt.</p>
+            </div>
+            <FileUpload
+              files={files}
+              onChange={(e) => setFiles((prev) => [...prev, ...Array.from(e.target.files || [])])}
+              onRemove={(i) => { setFiles((prev) => prev.filter((_, idx) => idx !== i)); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+              inputRef={fileInputRef}
+            />
+          </div>
+          {genError && (
+            <div className="rounded-xl px-4 py-3 border" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+              <p className="text-sm" style={{ color: "#b91c1c" }}>{genError}</p>
+            </div>
+          )}
+          <PrimaryButton type="submit" disabled={generating || !templateName.trim() || !prompt.trim()} className="w-full py-3.5">
+            {generating ? (
+              <><Spinner className="w-4 h-4" />{genStatus || "Arbetar…"}</>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+                Generera &amp; spara till Klaviyo
+              </>
+            )}
+          </PrimaryButton>
+        </form>
+      </div>
+    );
+  }
+
+  // ── Edit ────────────────────────────────────────────────────────────────────
+  if (view === "edit" && selectedTemplate) {
+    if (editResult) {
+      const changeLines = editChanges ? editChanges.split("\n").map((l) => l.trim()).filter(Boolean) : [];
+      return (
+        <div className="rounded-2xl border p-8" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+          <div className="text-center mb-6">
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "rgb(255 168 145 / 0.2)" }}>
+              <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "#761e0b" }}>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h2 className="text-xl font-bold mb-1" style={{ color: "#761e0b" }}>Mall uppdaterad!</h2>
+            <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>{editResult.name}</p>
+          </div>
+          {changeLines.length > 0 && (
+            <div className="rounded-xl p-4 mb-4" style={{ background: "rgb(255 168 145 / 0.12)", border: "1px solid rgb(255 168 145 / 0.4)" }}>
+              <p className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color: "#761e0b" }}>Ändringar av Claude</p>
+              <ul className="space-y-1">
+                {changeLines.map((line, i) => (
+                  <li key={i} className="text-sm flex gap-2" style={{ color: "#761e0b" }}>
+                    <span style={{ color: "#ffa891" }} className="flex-shrink-0">•</span>
+                    <span>{line.replace(/^[•\-\*]\s*/, "")}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="flex gap-3 justify-center">
+            <PrimaryButton onClick={() => { setSelectedTemplate(editResult); setView("preview"); setEditResult(null); setEditChanges(undefined); }} className="px-5 py-2.5">
+              Förhandsgranska
+            </PrimaryButton>
+            <button onClick={backToList} className="px-5 py-2.5 rounded-full text-sm font-semibold border"
+              style={{ background: "white", color: "#761e0b", borderColor: "rgb(118 30 11 / 0.2)" }}>
+              Tillbaka till listan
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <button onClick={backToList} className="transition-opacity hover:opacity-60" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <h2 className="text-lg font-bold" style={{ color: "#761e0b" }}>Redigera: {selectedTemplate.name}</h2>
+        </div>
+        <form onSubmit={handleEdit} className="space-y-5">
+          <div className="rounded-2xl border p-6 space-y-5" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+            <div>
+              <label className="block text-sm font-semibold mb-1.5" style={{ color: "rgb(118 30 11 / 0.75)" }}>
+                Vilka ändringar ska Claude göra? <span style={{ color: "#ffa891" }}>*</span>
+              </label>
+              <textarea value={editPrompt} onChange={(e) => setEditPrompt(e.target.value)}
+                placeholder="t.ex. Ändra rabattkoden till VINTER25 och uppdatera hero-avsnittet till ett vintertema"
+                rows={4} className={`${inputClass} resize-none`} style={inputStyle} required />
+            </div>
+            <FileUpload
+              files={editFiles}
+              onChange={(e) => setEditFiles((prev) => [...prev, ...Array.from(e.target.files || [])])}
+              onRemove={(i) => { setEditFiles((prev) => prev.filter((_, idx) => idx !== i)); if (editFileInputRef.current) editFileInputRef.current.value = ""; }}
+              inputRef={editFileInputRef}
+            />
+          </div>
+          {editError && (
+            <div className="rounded-xl px-4 py-3 border" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+              <p className="text-sm" style={{ color: "#b91c1c" }}>{editError}</p>
+            </div>
+          )}
+          <PrimaryButton type="submit" disabled={editing || !editPrompt.trim()} className="w-full py-3.5">
+            {editing ? (
+              <><Spinner className="w-4 h-4" />{editStatus || "Arbetar…"}</>
+            ) : (
+              <>
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+                Redigera med Claude
+              </>
+            )}
+          </PrimaryButton>
+        </form>
+      </div>
+    );
+  }
+
+  // ── List ────────────────────────────────────────────────────────────────────
+  if (loading) {
+    return (
+      <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+        <Spinner className="w-6 h-6 mx-auto" />
+        <p className="text-sm mt-3" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar Klaviyo-mallar…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>
+          {error ? "" : templates.length === 0 ? "Inga e-postmallar skapade ännu." : `${templates.length} e-postmall${templates.length !== 1 ? "ar" : ""} i Klaviyo.`}
+        </p>
+        <PrimaryButton onClick={() => setView("generate")} className="px-4 py-2 gap-1.5">
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+          </svg>
+          Ny mall
+        </PrimaryButton>
+      </div>
+
+      {error ? (
+        <div className="rounded-xl px-4 py-3 border flex items-center justify-between" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+          <p className="text-sm" style={{ color: "#b91c1c" }}>{error}</p>
+          <button onClick={fetchTemplates} className="text-sm underline ml-4" style={{ color: "#b91c1c" }}>Försök igen</button>
+        </div>
+      ) : templates.length === 0 ? (
+        <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+          <svg className="w-10 h-10 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: "rgb(118 30 11 / 0.15)" }}>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <p className="text-sm" style={{ color: "rgb(118 30 11 / 0.55)" }}>Inga e-postmallar ännu.</p>
+          <p className="text-xs mt-1" style={{ color: "rgb(118 30 11 / 0.35)" }}>Klicka på &quot;Ny mall&quot; för att skapa en med Claude.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {templates.map((t) => (
+            <div key={t.id} className="rounded-2xl border px-5 py-4 flex items-center justify-between transition-all"
+              style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = "rgb(255 168 145 / 0.6)")}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = "rgb(118 30 11 / 0.1)")}>
+              <button onClick={() => { setSelectedTemplate(t); setView("preview"); }} className="flex-1 text-left min-w-0">
+                <p className="text-sm font-bold" style={{ color: "#761e0b" }}>{t.name}</p>
+                <p className="text-xs mt-0.5" style={{ color: "rgb(118 30 11 / 0.4)" }}>
+                  Uppdaterad {new Date(t.updated).toLocaleDateString("sv-SE")}
+                </p>
+              </button>
+              <div className="flex items-center gap-3 ml-3 flex-shrink-0">
+                <button onClick={() => { setSelectedTemplate(t); setView("preview"); }} title="Förhandsgranska"
+                  className="transition-opacity hover:opacity-70" style={{ color: "rgb(118 30 11 / 0.25)" }}>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                </button>
+                <button onClick={() => { setSelectedTemplate(t); setView("edit"); setEditResult(null); setEditChanges(undefined); }}
+                  title="Redigera med Claude" className="transition-opacity hover:opacity-70" style={{ color: "rgb(118 30 11 / 0.25)" }}>
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                </button>
+                <button onClick={() => handleDelete(t.id, t.name)} disabled={deletingId === t.id}
+                  title="Ta bort mall" className="transition-opacity hover:opacity-70 disabled:opacity-40"
+                  style={{ color: "rgb(118 30 11 / 0.25)" }}>
+                  {deletingId === t.id ? <Spinner className="w-4 h-4" /> : (
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Root layout ──────────────────────────────────────────────────────────────
+
+const TAB_LABELS: Record<Tab, string> = {
+  generate: "Generera",
+  pages: "Redigera",
+  templates: "Mallar",
+  klaviyo: "Klaviyo",
+};
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("generate");
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-3xl mx-auto px-6 py-4 flex items-center gap-3">
-          <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <div className="min-h-screen" style={{ background: "#fffaf7" }}>
+      {/* Header */}
+      <header className="border-b" style={{ background: "#fffaf7", borderColor: "rgb(118 30 11 / 0.1)" }}>
+        <div className="max-w-3xl mx-auto px-6 py-5 flex items-center gap-3">
+          {/* Logotype mark */}
+          <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+            style={{ background: "#761e0b" }}>
+            <svg className="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-gray-900">Shopify Landing Page Generator</h1>
-            <p className="text-xs text-gray-500">Powered by Claude AI</p>
+            <h1 className="text-base font-bold leading-tight" style={{ color: "#761e0b" }}>Bammies Page Builder</h1>
+            <p className="text-xs" style={{ color: "rgb(118 30 11 / 0.45)" }}>Powered by Claude AI</p>
           </div>
         </div>
 
+        {/* Tab bar */}
         <div className="max-w-3xl mx-auto px-6">
           <div className="flex gap-1">
-            {(["generate", "pages", "templates"] as Tab[]).map((t) => (
+            {(Object.keys(TAB_LABELS) as Tab[]).map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-                  tab === t
-                    ? "border-green-600 text-green-600"
-                    : "border-transparent text-gray-500 hover:text-gray-700"
-                }`}
+                className="px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors"
+                style={{
+                  borderColor: tab === t ? "#761e0b" : "transparent",
+                  color: tab === t ? "#761e0b" : "rgb(118 30 11 / 0.4)",
+                }}
               >
-                {t === "generate" ? "Generate" : t === "pages" ? "Edit existing" : "Templates"}
+                {TAB_LABELS[t]}
               </button>
             ))}
           </div>
@@ -1021,7 +1493,10 @@ export default function Home() {
       </header>
 
       <main className="max-w-3xl mx-auto px-6 py-10">
-        {tab === "generate" ? <GenerateTab /> : tab === "pages" ? <EditTab /> : <TemplatesTab />}
+        {tab === "generate" ? <GenerateTab />
+          : tab === "pages" ? <EditTab />
+          : tab === "templates" ? <TemplatesTab />
+          : <KlaviyoTab />}
       </main>
     </div>
   );

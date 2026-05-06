@@ -81,10 +81,25 @@ export function sanitizeTemplateJson(json: string): string {
   }
 }
 
+// Settings that Shopify requires to be plain numbers (no units)
+const NUMERIC_SETTINGS = new Set([
+  "gap", "padding_top", "padding_bottom", "padding_left", "padding_right",
+  "margin_top", "margin_bottom", "border_radius",
+  "image_height", "pixel_height", "percent_width",
+]);
+
 function sanitizeSettings(settings: Record<string, unknown> | undefined) {
   if (!settings || typeof settings !== "object") return;
   for (const [key, value] of Object.entries(settings)) {
-    if (typeof value === "string" && looksLikeRichtext(key, value)) {
+    if (NUMERIC_SETTINGS.has(key) && typeof value === "string") {
+      // Strip units and convert to number; remove key if result is NaN
+      const num = parseFloat(value);
+      if (!isNaN(num)) {
+        settings[key] = num;
+      } else {
+        delete settings[key];
+      }
+    } else if (typeof value === "string" && looksLikeRichtext(key, value)) {
       settings[key] = sanitizeRichtext(value);
     }
   }
@@ -116,7 +131,8 @@ export async function upsertThemeAsset(
 export async function createShopifyPage(
   title: string,
   bodyHtml: string,
-  templateSuffix?: string
+  templateSuffix?: string,
+  published = false
 ): Promise<{ id: number; url: string; handle: string }> {
   const data = await shopifyFetch<{ page: ShopifyPage }>("pages.json", {
     method: "POST",
@@ -124,7 +140,7 @@ export async function createShopifyPage(
       page: {
         title,
         body_html: bodyHtml,
-        published: false,
+        published,
         ...(templateSuffix ? { template_suffix: templateSuffix } : {}),
       },
     }),

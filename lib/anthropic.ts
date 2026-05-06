@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { SITE_CONTEXT } from "./site-context";
 
 export const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -44,15 +45,15 @@ function needsFilesBeta(fileIds: string[]): boolean {
   return fileIds.length > 0;
 }
 
-/** Call Claude, using Files API beta only when doc attachments are present */
+/** Call Claude, always streaming to keep the connection alive on long responses */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function callClaudeApi(params: any, useFilesBeta: boolean): Promise<{ text: string; stopReason: string | null }> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let res: any;
   if (useFilesBeta) {
-    res = await (await anthropic.beta.messages.stream(params, { headers: { "anthropic-beta": "files-api-2025-04-14" } })).finalMessage();
+    res = await anthropic.beta.messages.stream(params, { headers: { "anthropic-beta": "files-api-2025-04-14" } }).finalMessage();
   } else {
-    res = await anthropic.messages.create(params);
+    res = await anthropic.messages.stream(params).finalMessage();
   }
   const block = res.content.find((b: { type: string }) => b.type === "text");
   if (!block || block.type !== "text") throw new Error("No text in Claude response");
@@ -76,7 +77,7 @@ Prompt: ${prompt}${crawledContext}
 
 Requirements:
 - Output ONLY the HTML content that goes inside the Shopify page body (no <html>, <head>, or <body> tags)
-- Use inline styles or Tailwind-compatible classes that work in Shopify themes
+- Use inline styles matching the store's design system (see site context in the system prompt)
 - Include a compelling hero section, key benefits, and a clear call-to-action
 - Make it visually appealing and mobile-friendly
 - Use semantic HTML
@@ -89,7 +90,7 @@ Return only the HTML code with no markdown code fences, no explanations — just
     max_tokens: 8192,
     messages: [{ role: "user", content: userContent }],
     system:
-      "You are an expert web designer and copywriter specializing in high-converting Shopify landing pages. Generate clean, professional HTML that renders beautifully inside a Shopify page template.",
+      "You are an expert web designer and copywriter specializing in high-converting Shopify landing pages. Generate clean, professional HTML that renders beautifully inside a Shopify page template.\n\n" + SITE_CONTEXT,
   }, needsFilesBeta(fileIds));
 
   // Strip any accidental markdown fences
@@ -105,98 +106,6 @@ function stripFences(text: string): string {
     .replace(/^```[a-z]*\n?/im, "")
     .replace(/\n?```$/m, "")
     .trim();
-}
-
-export async function generateLandingPageTemplate(
-  prompt: string,
-  slug: string,
-  fileIds: string[],
-  crawledContext = "",
-  images: ImageAttachment[] = []
-): Promise<{ sectionLiquid: string; templateJson: string }> {
-  // The JSON template is always the same structure — build it here, no need for Claude
-  const templateJson = JSON.stringify(
-    {
-      sections: { main: { type: `lpg-${slug}`, settings: {} } },
-      order: ["main"],
-    },
-    null,
-    2
-  );
-
-  async function callClaude(
-    system: string,
-    userText: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    attachmentBlocks: any[]
-  ): Promise<string> {
-    const content = [...attachmentBlocks, { type: "text", text: userText }];
-    const { text } = await callClaudeApi({
-      model: "claude-opus-4-6",
-      max_tokens: 8192,
-      system,
-      messages: [{ role: "user", content }],
-    }, needsFilesBeta(fileIds));
-    return text;
-  }
-
-  const attachments = buildAttachmentBlocks(fileIds, images);
-
-  // ── Call 1: HTML/Liquid template content (no schema block) ──────────────────
-  const htmlPart = stripFences(
-    await callClaude(
-      "You are an expert Shopify theme developer. " +
-        "Return ONLY the HTML/Liquid markup for a section — no {% schema %} block, no preamble, no markdown fences.",
-      `Create the HTML/Liquid markup for a Shopify page section.
-
-Request: ${prompt}${crawledContext}
-
-Requirements:
-- Root CSS class: .lpg-${slug}
-- Use {{ section.settings.field_name }} for every piece of editable text
-- Include a scoped <style> block. Use Shopify theme CSS custom properties for all colors and fonts so the section inherits the active theme's visual style:
-    color:       rgb(var(--color-base-text))
-    background:  rgb(var(--color-base-background-1))
-    accent:      rgb(var(--color-base-accent-1))
-    headings:    font-family: var(--font-heading-family); font-weight: var(--font-heading-weight)
-    body text:   font-family: var(--font-body-family); font-weight: var(--font-body-weight)
-    max-width:   var(--page-width, 1200px)
-  Only use hardcoded colors/fonts when the style reference explicitly calls for something different.
-- Mobile-friendly layout
-- Any URLs in the request are for reference only; infer content from context
-- Do NOT include a {% schema %} block`,
-      attachments
-    )
-  );
-
-  // ── Call 2: Schema block only ────────────────────────────────────────────────
-  const schemaRaw = stripFences(
-    await callClaude(
-      "You are an expert Shopify theme developer. " +
-        "Return ONLY a {% schema %}...{% endschema %} block — no other text, no markdown fences.",
-      `Generate a {% schema %}...{% endschema %} block for this Shopify Liquid section.
-
-Section name: "${slug}"
-Section HTML (to identify which section.settings.xxx variables are used):
-${htmlPart.slice(0, 3000)}
-
-Requirements:
-- "name": "${slug}"
-- "settings" array covering every section.settings.xxx variable used above
-- "presets" array with one preset: { "name": "${slug}" }
-- Return only the {% schema %}...{% endschema %} block`,
-      [] // no file docs needed for the schema call
-    )
-  );
-
-  // Ensure the schema block is properly formed
-  const schemaBlock = schemaRaw.includes("{% schema %}")
-    ? schemaRaw
-    : `{% schema %}\n${schemaRaw}\n{% endschema %}`;
-
-  const sectionLiquid = `${htmlPart}\n\n${schemaBlock}`;
-
-  return { sectionLiquid, templateJson };
 }
 
 export async function generateTemplateFromClone(
@@ -254,7 +163,7 @@ Rules:
 - The new template name is: "${slug}"
 - Return ONLY the raw JSON — no markdown fences, no explanation`;
 
-  const system = "You are an expert Shopify theme developer. Output only valid JSON with no explanation, no markdown fences, and no text outside the JSON object.";
+  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Output only valid JSON with no explanation, no markdown fences, and no text outside the JSON object.\n\n" + SITE_CONTEXT;
 
   const content = [...attachments, { type: "text", text: userText }];
   const { text: rawText, stopReason } = await callClaudeApi({
@@ -320,6 +229,216 @@ Rules:
   return cleaned;
 }
 
+/** Extract only fully-written section objects from a truncated template JSON string.
+ *  Returns a valid minimal template, or null if nothing usable was found. */
+function extractCompleteSections(text: string): string | null {
+  const marker = '"sections"';
+  const markerIdx = text.indexOf(marker);
+  if (markerIdx === -1) return null;
+
+  let idx = text.indexOf("{", markerIdx + marker.length);
+  if (idx === -1) return null;
+  idx++; // move past the opening `{` of the sections object
+
+  const completeSections: string[] = [];
+  const sectionIds: string[] = [];
+
+  while (idx < text.length) {
+    // skip whitespace and commas
+    while (idx < text.length && /[\s,]/.test(text[idx])) idx++;
+    if (idx >= text.length || text[idx] === "}") break;
+    if (text[idx] !== '"') break;
+
+    // read the section key
+    const keyStart = ++idx; // skip opening quote
+    while (idx < text.length && text[idx] !== '"') {
+      if (text[idx] === "\\") idx++;
+      idx++;
+    }
+    const sectionId = text.slice(keyStart, idx);
+    idx++; // skip closing quote
+
+    // skip colon
+    while (idx < text.length && /[\s:]/.test(text[idx])) idx++;
+    if (idx >= text.length || text[idx] !== "{") break;
+
+    // scan for the matching closing brace of this section object
+    let depth = 0;
+    let inStr = false;
+    let esc = false;
+    const sectionStart = idx;
+    let sectionEnd = -1;
+
+    for (let i = idx; i < text.length; i++) {
+      const ch = text[i];
+      if (esc) { esc = false; continue; }
+      if (ch === "\\") { esc = true; continue; }
+      if (ch === '"') { inStr = !inStr; continue; }
+      if (inStr) continue;
+      if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) { sectionEnd = i; break; }
+      }
+    }
+
+    if (sectionEnd === -1) break; // incomplete — stop here
+
+    completeSections.push(`    "${sectionId}": ${text.slice(sectionStart, sectionEnd + 1)}`);
+    sectionIds.push(sectionId);
+    idx = sectionEnd + 1;
+  }
+
+  if (completeSections.length === 0) return null;
+
+  return `{\n  "sections": {\n${completeSections.join(",\n")}\n  },\n  "order": [${sectionIds.map((id) => `"${id}"`).join(", ")}]\n}`;
+}
+
+export async function generateNativeSectionTemplate(
+  prompt: string,
+  slug: string,
+  fileIds: string[],
+  crawledContext = "",
+  images: ImageAttachment[] = [],
+  referenceTemplateJson?: string,
+  referenceLabel?: string
+): Promise<string> {
+  const attachments = buildAttachmentBlocks(fileIds, images);
+
+  const referenceBlock = referenceTemplateJson
+    ? `\n\nReference page${referenceLabel ? ` ("${referenceLabel}")` : ""} — use this as inspiration for section choices, content tone, and any reusable image/link assets, but compose a FRESH structure suited to the brief (do NOT copy it verbatim):
+<reference_template>
+${referenceTemplateJson}
+</reference_template>`
+    : "";
+
+  const userText = `Compose a Shopify JSON page template for the following brief. Build it from native Juli Theme section types — no custom Liquid sections.${referenceBlock}
+
+Brief: ${prompt}${crawledContext}
+
+Template name: "${slug}"
+
+Choose 5–9 sections that best tell this page's story. Every section must use a type from the site context. Configure every setting with real, specific Swedish-language content — no placeholder text.
+
+Return ONLY raw JSON in this exact format:
+
+{
+  "sections": {
+    "hero": {
+      "type": "hero",
+      "blocks": {
+        "heading": { "type": "text", "settings": { "text": "<h1>...</h1>", "type_preset": "h1", "alignment": "left", "color": "var(--color-foreground)", "wrap": "pretty" } },
+        "cta":     { "type": "button", "settings": { "label": "...", "link": "shopify://collections/all", "style_class": "button", "width": "fit-content" } }
+      },
+      "block_order": ["heading", "cta"],
+      "settings": { "section_height": "medium", "overlay_style": "gradient", "color_scheme": "scheme-5" }
+    },
+    "marquee_1": {
+      "type": "marquee",
+      "blocks": {
+        "t1": { "type": "text", "settings": { "text": "<p>Item one</p>", "type_preset": "custom", "font_size": "1rem", "wrap": "nowrap" } },
+        "t2": { "type": "text", "settings": { "text": "<p>Item two</p>", "type_preset": "custom", "font_size": "1rem", "wrap": "nowrap" } }
+      },
+      "block_order": ["t1", "t2"],
+      "settings": { "movement_direction": "normal" }
+    },
+    "feature": {
+      "type": "love-shape",
+      "blocks": {},
+      "block_order": [],
+      "settings": {
+        "heading": "...",
+        "body": "<p>...</p>",
+        "button_label": "...",
+        "button_link": "shopify://collections/all",
+        "heading_color": "#761e0b",
+        "body_color": "#761e0b",
+        "button_bg": "#ffa891",
+        "button_text": "#761e0b",
+        "button_bg_hover": "#ff967a",
+        "button_text_hover": "#761e0b",
+        "button_font_weight": 600
+      }
+    },
+    "contact": {
+      "type": "section",
+      "blocks": {
+        "heading": { "type": "text", "settings": { "text": "<h2>...</h2>", "type_preset": "h2", "alignment": "center" } },
+        "form":    { "type": "contact-form", "settings": {} }
+      },
+      "block_order": ["heading", "form"],
+      "settings": { "color_scheme": "scheme-1", "section_width": "page-width", "content_direction": "column", "horizontal_alignment_flex_direction_column": "center" }
+    }
+  },
+  "order": ["hero", "marquee_1", "feature", "contact"]
+}
+
+Structural rules:
+- All IDs (section keys, block keys) must be short and unique within their scope
+- "block_order" must list every block key in the blocks object
+- "section_width" should be "page-width" on most sections
+- Color schemes: use the exact IDs from the site context. NEVER invent scheme IDs — scheme-8 through scheme-14 do not exist. Proven contrast sequence: scheme-5 (dark maroon hero) → scheme-5d6e63a1 (sky blue marquee) → scheme-1 (cream content) → scheme-2 or scheme-4 (lavender/peach accent) → scheme-3 (purple contrast) → scheme-1fe1f58b or scheme-5d6e63a1 (mint/sky CTA) → scheme-5 (dark close). Never place the same scheme on two consecutive sections.
+- For richtext / "text" settings: use ONLY <p>, <ul>, <ol>, <h1>–<h6> — no <div>, <span>, no id/class attributes
+- CTA button colors: bg #ffa891, text #761e0b, hover bg #ff967a, font-weight 600
+- Include at least one marquee section with short brand phrases or key benefits
+- "love-shape" and "floating-story" have no blocks — all content is in settings
+- The "section" type is the most flexible — use it for feature rows, image+text combos, accordions, and contact forms
+- Numeric settings (gap, padding_top, padding_bottom, border_radius, image_height, etc.) must be plain numbers — no units, no quotes. E.g. "gap": 20 not "gap": "20px".
+- font_size must be a STRING with units — e.g. "font_size": "1rem" or "font_size": "16px".
+- IMPORTANT — image-free rendering: hero, love-shape, and floating-story sections rely on images to look good. When no images are available, AVOID these section types. Use the "section" type with text/button blocks instead for the hero — set color_scheme to "scheme-5" and content_direction to "column". This ensures every section renders visible content even without images.`;
+
+  const system =
+    "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). " +
+    "Compose rich, multi-section page templates using ONLY the native section and block types defined in the site context. " +
+    "Output only valid JSON — no explanation, no markdown fences, no text outside the JSON object.\n\n" +
+    SITE_CONTEXT;
+
+  const content = [...attachments, { type: "text", text: userText }];
+  const { text: rawText, stopReason } = await callClaudeApi(
+    {
+      model: "claude-opus-4-6",
+      max_tokens: 32000,
+      system,
+      messages: [{ role: "user", content }],
+    },
+    needsFilesBeta(fileIds)
+  );
+
+  if (stopReason === "max_tokens") {
+    console.warn("Compose template response truncated (hit max_tokens)");
+  }
+
+  const start = rawText.indexOf("{");
+  const end = rawText.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error("Claude did not return a JSON object for the composed template");
+  }
+  const cleaned = rawText.slice(start, end + 1);
+
+  console.log("Compose template raw response (first 500 chars):", rawText.slice(0, 500));
+  console.log("Compose template raw response (last 200 chars):", rawText.slice(-200));
+
+  try {
+    JSON.parse(cleaned);
+    return cleaned;
+  } catch {
+    // Try to salvage complete sections from a truncated response
+    if (stopReason === "max_tokens") {
+      const repaired = extractCompleteSections(rawText.slice(start));
+      if (repaired) {
+        console.log("Repaired truncated template — kept", JSON.parse(repaired).order?.length ?? "?", "complete sections");
+        return repaired;
+      }
+    }
+    console.error("JSON parse failed. First 1000 chars:", cleaned.slice(0, 1000));
+    throw new Error(
+      stopReason === "max_tokens"
+        ? "Claude's response was too long and the JSON was truncated. Try a simpler brief or fewer sections."
+        : "Claude returned invalid JSON for the composed template"
+    );
+  }
+}
+
 export async function editTemplateJson(
   existingTemplateJson: string,
   prompt: string,
@@ -351,7 +470,7 @@ Rules:
 - The output must be valid Shopify JSON page template format
 - IMPORTANT: For richtext / "text" settings, Shopify only allows these top-level tags: <p>, <ul>, <ol>, <h1>–<h6>. Do NOT use <div>, <span>, <section>, or any other tags at the top level. Do NOT add id or class attributes to any tags. Wrap all text in <p> tags.`;
 
-  const system = "You are an expert Shopify theme developer. Edit the provided JSON template according to the instructions. Always respond in the exact tagged format requested.";
+  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Edit the provided JSON template according to the instructions. Always respond in the exact tagged format requested.\n\n" + SITE_CONTEXT;
 
   const content = [...buildAttachmentBlocks(fileIds, images), { type: "text", text: userText }];
   const { text: rawText } = await callClaudeApi({
@@ -420,7 +539,7 @@ Rules:
 - Preserve {% schema %} block — update default values inside it if content changed
 - Output the complete file, not a partial diff`;
 
-  const system = "You are an expert Shopify theme developer. Edit the provided Liquid section according to the instructions. Always respond in the exact tagged format requested.";
+  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Edit the provided Liquid section according to the instructions. Always respond in the exact tagged format requested.\n\n" + SITE_CONTEXT;
 
   const content = [...buildAttachmentBlocks(fileIds, images), { type: "text", text: userText }];
   const { text: rawText } = await callClaudeApi({
@@ -508,6 +627,127 @@ Complete updated HTML body content here (no <html>/<head>/<body> tags, no markdo
         .replace(/\n?```$/, "")
         .trim(),
       changes: "Changes applied (details unavailable — Claude did not follow the expected format).",
+    };
+  }
+
+  return {
+    html: htmlMatch[1].trim(),
+    changes: changesMatch ? changesMatch[1].trim() : "No change summary provided.",
+  };
+}
+
+// ─── Klaviyo email template generation ────────────────────────────────────────
+
+export async function generateEmailTemplate(
+  prompt: string,
+  fileIds: string[],
+  crawledContext = "",
+  images: ImageAttachment[] = [],
+  productIds: string[] = []
+): Promise<string> {
+  const productInstructions = productIds.length > 0
+    ? `\n\nInclude the following products using Klaviyo catalog tags. For EACH product ID, use this exact pattern:
+{% catalog <PRODUCT_ID> %}
+  <tr>
+    <td style="padding: 15px;">
+      <img src="{{ catalog_item.featured_image.full.src }}" alt="{{ catalog_item.title }}" style="max-width: 100%;">
+      <h3>{{ catalog_item.title }}</h3>
+      <p>{{ catalog_item.description|truncatewords:30 }}</p>
+      <p style="font-weight: bold;">{% currency_format catalog_item.metadata|lookup:"price" %}</p>
+      <a href="{{ catalog_item.url }}">Visa produkt</a>
+    </td>
+  </tr>
+{% endcatalog %}
+
+Product IDs to include: ${productIds.join(", ")}`
+    : `\n\nIf the prompt mentions products, use Klaviyo catalog tags to display them dynamically:
+{% catalog PRODUCT_ID %}
+  {{ catalog_item.title }}
+  {{ catalog_item.featured_image.full.src }}
+  {% currency_format catalog_item.metadata|lookup:"price" %}
+  {{ catalog_item.url }}
+{% endcatalog %}`;
+
+  const userContent = buildAttachmentBlocks(fileIds, images);
+  userContent.push({
+    type: "text",
+    text: `Create a professional, responsive email template for Klaviyo.
+
+Prompt: ${prompt}${crawledContext}${productInstructions}
+
+Requirements:
+- Output a COMPLETE HTML email document (<!DOCTYPE html>, <html>, <head>, <body>)
+- Use tables-based layout for email client compatibility (NOT flexbox or grid)
+- All CSS must be INLINE on elements (email clients strip <style> blocks)
+- Include a media query in <style> inside <head> ONLY for responsive width adjustments
+- Include Klaviyo personalization variables where appropriate: {{ first_name|default:"" }}, {{ organization.name }}
+- Include an unsubscribe link: <a href="{{ manage_subscription_url }}">Avsluta prenumeration</a>
+- Include view-in-browser link: <a href="{{ view_in_browser_url }}">Visa i webbläsare</a>
+- Mobile-friendly (600px max-width main table)
+- Clean, modern e-commerce design
+- The Klaviyo template tags ({% catalog %}, {{ catalog_item.* }}, etc.) must be output LITERALLY — do not escape them
+
+Return ONLY the raw HTML — no markdown fences, no explanation.`,
+  });
+
+  const { text } = await callClaudeApi({
+    model: "claude-opus-4-6",
+    max_tokens: 8192,
+    messages: [{ role: "user", content: userContent }],
+    system: "You are an expert email designer specializing in Klaviyo email templates for e-commerce brands. Generate clean, responsive HTML email templates that render correctly across Gmail, Outlook, Apple Mail, and other major email clients. Always use tables for layout, inline CSS, and include proper Klaviyo template tags for dynamic content.",
+  }, needsFilesBeta(fileIds));
+
+  return stripFences(text);
+}
+
+export async function editEmailTemplate(
+  existingHtml: string,
+  prompt: string,
+  fileIds: string[],
+  crawledContext = "",
+  images: ImageAttachment[] = []
+): Promise<{ html: string; changes: string }> {
+  const instructionText = `Here is an existing Klaviyo email template:
+
+<existing_html>
+${existingHtml}
+</existing_html>
+
+Edit instructions: ${prompt}${crawledContext}
+
+You MUST respond using EXACTLY this structure — no other text outside these tags:
+
+<changes_summary>
+List every specific change you made as bullet points
+</changes_summary>
+<html_output>
+Complete updated HTML email template here (full document with <!DOCTYPE>, no markdown fences)
+</html_output>
+
+Rules:
+- Preserve ALL Klaviyo template tags ({% catalog %}, {{ first_name }}, {{ manage_subscription_url }}, etc.)
+- Keep tables-based layout and inline CSS
+- Only change what the edit instructions require
+- The Klaviyo template tags must be output LITERALLY — do not escape them`;
+
+  const system = "You are an expert email designer specializing in Klaviyo email templates. Edit the provided template according to the instructions. Always respond in the exact tagged format requested. Preserve all Klaviyo template tags.";
+
+  const userContent = [...buildAttachmentBlocks(fileIds, images), { type: "text", text: instructionText }];
+  const { text: rawText } = await callClaudeApi({
+    model: "claude-opus-4-6",
+    max_tokens: 8192,
+    system,
+    messages: [{ role: "user", content: userContent }],
+  }, needsFilesBeta(fileIds));
+
+  const changesMatch = rawText.match(/<changes_summary>([\s\S]*?)<\/changes_summary>/);
+  const htmlMatch = rawText.match(/<html_output>([\s\S]*?)<\/html_output>/);
+
+  if (!htmlMatch) {
+    console.warn("Claude did not follow the structured format for email edit — using raw response");
+    return {
+      html: stripFences(rawText),
+      changes: "Changes applied (details unavailable).",
     };
   }
 
