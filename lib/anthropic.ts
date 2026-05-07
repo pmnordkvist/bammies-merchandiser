@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { SITE_CONTEXT } from "./site-context";
+import { getSiteContext } from "./site-context";
 
 export const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -90,7 +90,7 @@ Return only the HTML code with no markdown code fences, no explanations — just
     max_tokens: 8192,
     messages: [{ role: "user", content: userContent }],
     system:
-      "You are an expert web designer and copywriter specializing in high-converting Shopify landing pages. Generate clean, professional HTML that renders beautifully inside a Shopify page template.\n\n" + SITE_CONTEXT,
+      "You are an expert web designer and copywriter specializing in high-converting Shopify landing pages. Generate clean, professional HTML that renders beautifully inside a Shopify page template.\n\n" + getSiteContext(),
   }, needsFilesBeta(fileIds));
 
   // Strip any accidental markdown fences
@@ -163,7 +163,7 @@ Rules:
 - The new template name is: "${slug}"
 - Return ONLY the raw JSON — no markdown fences, no explanation`;
 
-  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Output only valid JSON with no explanation, no markdown fences, and no text outside the JSON object.\n\n" + SITE_CONTEXT;
+  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Output only valid JSON with no explanation, no markdown fences, and no text outside the JSON object.\n\n" + getSiteContext();
 
   const content = [...attachments, { type: "text", text: userText }];
   const { text: rawText, stopReason } = await callClaudeApi({
@@ -391,7 +391,7 @@ Structural rules:
     "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). " +
     "Compose rich, multi-section page templates using ONLY the native section and block types defined in the site context. " +
     "Output only valid JSON — no explanation, no markdown fences, no text outside the JSON object.\n\n" +
-    SITE_CONTEXT;
+    getSiteContext();
 
   const content = [...attachments, { type: "text", text: userText }];
   const { text: rawText, stopReason } = await callClaudeApi(
@@ -470,7 +470,7 @@ Rules:
 - The output must be valid Shopify JSON page template format
 - IMPORTANT: For richtext / "text" settings, Shopify only allows these top-level tags: <p>, <ul>, <ol>, <h1>–<h6>. Do NOT use <div>, <span>, <section>, or any other tags at the top level. Do NOT add id or class attributes to any tags. Wrap all text in <p> tags.`;
 
-  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Edit the provided JSON template according to the instructions. Always respond in the exact tagged format requested.\n\n" + SITE_CONTEXT;
+  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Edit the provided JSON template according to the instructions. Always respond in the exact tagged format requested.\n\n" + getSiteContext();
 
   const content = [...buildAttachmentBlocks(fileIds, images), { type: "text", text: userText }];
   const { text: rawText } = await callClaudeApi({
@@ -539,7 +539,7 @@ Rules:
 - Preserve {% schema %} block — update default values inside it if content changed
 - Output the complete file, not a partial diff`;
 
-  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Edit the provided Liquid section according to the instructions. Always respond in the exact tagged format requested.\n\n" + SITE_CONTEXT;
+  const system = "You are an expert Shopify theme developer specializing in the Juli Theme (Pitch schema). Edit the provided Liquid section according to the instructions. Always respond in the exact tagged format requested.\n\n" + getSiteContext();
 
   const content = [...buildAttachmentBlocks(fileIds, images), { type: "text", text: userText }];
   const { text: rawText } = await callClaudeApi({

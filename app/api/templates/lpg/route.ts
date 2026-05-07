@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getActiveThemeId, listLpgTemplates, deleteThemeAsset } from "@/lib/shopify";
+import { getActiveThemeId, listLpgTemplates, listShopifyPages, deleteThemeAsset } from "@/lib/shopify";
 
 export async function GET() {
   try {
-    const themeId = await getActiveThemeId();
+    const [themeId, pages] = await Promise.all([getActiveThemeId(), listShopifyPages()]);
     const templates = await listLpgTemplates(themeId);
-    return NextResponse.json({ templates });
+
+    const suffixToPage: Record<string, { title: string; id: number }> = {};
+    for (const p of pages) {
+      if (p.template_suffix) suffixToPage[p.template_suffix] = { title: p.title, id: p.id };
+    }
+
+    return NextResponse.json({
+      templates: templates.map((t) => ({
+        ...t,
+        pageTitle: suffixToPage[t.slug]?.title ?? null,
+        pageId: suffixToPage[t.slug]?.id ?? null,
+      })),
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json({ error: message }, { status: 500 });

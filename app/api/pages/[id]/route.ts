@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { editLandingPage, editTemplateJson, editSectionLiquid, uploadFileToAnthropic, deleteAnthropicFile, isImageMimeType, type ImageAttachment } from "@/lib/anthropic";
-import { getShopifyPage, updateShopifyPage, setShopifyPagePublished, getActiveThemeId, deleteThemeAsset, getThemeAsset, upsertThemeAsset, sanitizeTemplateJson } from "@/lib/shopify";
+import { getShopifyPage, updateShopifyPage, renameShopifyPage, setShopifyPagePublished, getActiveThemeId, deleteThemeAsset, getThemeAsset, upsertThemeAsset, sanitizeTemplateJson } from "@/lib/shopify";
 import { extractUrls, crawlUrls, formatCrawledContext } from "@/lib/crawler";
 
 export const maxDuration = 120;
@@ -40,9 +40,13 @@ export async function PATCH(
   const { id } = await params;
   const pageId = parseInt(id, 10);
   try {
-    const { published } = await req.json() as { published: boolean };
-    await setShopifyPagePublished(pageId, published);
-    return NextResponse.json({ success: true, published });
+    const body = await req.json() as { published?: boolean; title?: string };
+    if (body.title !== undefined) {
+      await renameShopifyPage(pageId, body.title);
+      return NextResponse.json({ success: true, title: body.title });
+    }
+    await setShopifyPagePublished(pageId, body.published!);
+    return NextResponse.json({ success: true, published: body.published });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json({ error: message }, { status: 500 });

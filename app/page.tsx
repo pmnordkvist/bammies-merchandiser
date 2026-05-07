@@ -18,7 +18,7 @@ interface GeneratedPage {
   url: string;
 }
 
-type Tab = "generate" | "pages" | "templates" | "klaviyo";
+type Tab = "generate" | "pages" | "templates" | "klaviyo" | "kontext";
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
@@ -276,8 +276,22 @@ function GenerateTab() {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let finished = false;
 
-      outer: while (true) {
+      // Returns true when the done/error event has been handled
+      const processLine = (line: string): boolean => {
+        if (!line.startsWith("data: ")) return false;
+        const json = line.slice(6).trim();
+        if (!json) return false;
+        const ev = JSON.parse(json);
+        if (ev.type === "progress") { setStatus(ev.message); return false; }
+        if (ev.type === "heartbeat") { return false; }
+        if (ev.type === "done") { setResult(ev.page); setStatus(""); return true; }
+        if (ev.type === "error") { throw new Error(ev.message); }
+        return false;
+      };
+
+      while (!finished) {
         const { done, value } = await reader.read();
         if (done) break;
 
@@ -286,22 +300,17 @@ function GenerateTab() {
         buffer = parts.pop() ?? "";
 
         for (const part of parts) {
+          if (finished) break;
           for (const line of part.split("\n")) {
-            if (!line.startsWith("data: ")) continue;
-            const json = line.slice(6).trim();
-            if (!json) continue;
-            const event = JSON.parse(json);
-
-            if (event.type === "progress") {
-              setStatus(event.message);
-            } else if (event.type === "done") {
-              setResult(event.page);
-              setStatus("");
-              break outer;
-            } else if (event.type === "error") {
-              throw new Error(event.message);
-            }
+            if (processLine(line)) { finished = true; break; }
           }
+        }
+      }
+
+      // Flush any remaining buffered data (e.g. if the final \n\n was cut off)
+      if (!finished && buffer.trim()) {
+        for (const line of buffer.split("\n")) {
+          if (processLine(line)) break;
         }
       }
     } catch (err) {
@@ -918,6 +927,8 @@ interface LpgTemplate {
   slug: string;
   templateKey: string | null;
   sectionKey: string | null;
+  pageTitle: string | null;
+  pageId: number | null;
 }
 
 function TemplatesTab() {
@@ -925,6 +936,9 @@ function TemplatesTab() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [savingSlug, setSavingSlug] = useState<string | null>(null);
 
   const fetchTemplates = useCallback(async () => {
     setLoading(true);
@@ -944,7 +958,9 @@ function TemplatesTab() {
   useEffect(() => { fetchTemplates(); }, [fetchTemplates]);
 
   const handleDelete = async (slug: string) => {
-    if (!confirm(`Ta bort mallen "${slug}" och dess sektionsfil? Sidor som använder mallen faller tillbaka till standard. Kan inte ångras.`)) return;
+    const t = templates.find((t) => t.slug === slug);
+    const label = t?.pageTitle ?? slug;
+    if (!confirm(`Ta bort mallen "${label}" och dess sektionsfil? Sidor som använder mallen faller tillbaka till standard. Kan inte ångras.`)) return;
     setDeletingSlug(slug);
     try {
       const res = await fetch("/api/templates/lpg", {
@@ -958,6 +974,33 @@ function TemplatesTab() {
       alert(err instanceof Error ? err.message : "Borttagning misslyckades");
     } finally {
       setDeletingSlug(null);
+    }
+  };
+
+  const startEdit = (t: LpgTemplate) => {
+    setEditingSlug(t.slug);
+    setEditTitle(t.pageTitle ?? t.slug);
+  };
+
+  const cancelEdit = () => { setEditingSlug(null); setEditTitle(""); };
+
+  const handleRename = async (slug: string) => {
+    const t = templates.find((t) => t.slug === slug);
+    if (!t?.pageId || !editTitle.trim() || editTitle === t.pageTitle) { cancelEdit(); return; }
+    setSavingSlug(slug);
+    try {
+      const res = await fetch(`/api/pages/${t.pageId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: editTitle.trim() }),
+      });
+      if (!res.ok) { const data = await res.json(); throw new Error(data.error || "Namnbyte misslyckades"); }
+      setTemplates((prev) => prev.map((tmpl) => tmpl.slug === slug ? { ...tmpl, pageTitle: editTitle.trim() } : tmpl));
+      cancelEdit();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Namnbyte misslyckades");
+    } finally {
+      setSavingSlug(null);
     }
   };
 
@@ -1000,9 +1043,47 @@ function TemplatesTab() {
             style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}
             onMouseEnter={e => (e.currentTarget.style.borderColor = "rgb(255 168 145 / 0.6)")}
             onMouseLeave={e => (e.currentTarget.style.borderColor = "rgb(118 30 11 / 0.1)")}>
-            <div className="min-w-0">
-              <p className="text-sm font-bold" style={{ color: "#761e0b" }}>{t.slug}</p>
-              <div className="flex gap-3 mt-1">
+            <div className="min-w-0 flex-1">
+              {editingSlug === t.slug ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    autoFocus
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleRename(t.slug); if (e.key === "Escape") cancelEdit(); }}
+                    className="text-sm font-bold rounded-lg border px-2 py-0.5 min-w-0 flex-1"
+                    style={{ color: "#761e0b", borderColor: "rgb(118 30 11 / 0.3)", outline: "none" }}
+                  />
+                  <button onClick={() => handleRename(t.slug)} disabled={savingSlug === t.slug || !editTitle.trim()}
+                    className="text-xs px-2 py-1 rounded-lg transition-opacity hover:opacity-80 disabled:opacity-40 flex-shrink-0"
+                    style={{ background: "#761e0b", color: "white" }}>
+                    {savingSlug === t.slug ? <Spinner className="w-3 h-3" /> : "Spara"}
+                  </button>
+                  <button onClick={cancelEdit} className="text-xs px-2 py-1 rounded-lg transition-opacity hover:opacity-70 flex-shrink-0"
+                    style={{ color: "rgb(118 30 11 / 0.5)", border: "1px solid rgb(118 30 11 / 0.15)" }}>
+                    Avbryt
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-bold" style={{ color: "#761e0b" }}>
+                    {t.pageTitle ?? t.slug}
+                  </p>
+                  {t.pageId && (
+                    <button onClick={() => startEdit(t)} title="Byt namn"
+                      className="transition-opacity hover:opacity-70 flex-shrink-0"
+                      style={{ color: "rgb(118 30 11 / 0.3)" }}>
+                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-3 mt-1">
+                <span className="inline-flex items-center gap-1 text-xs" style={{ color: "rgb(118 30 11 / 0.35)" }}>
+                  {t.slug}
+                </span>
                 {t.templateKey && (
                   <span className="inline-flex items-center gap-1 text-xs" style={{ color: "rgb(118 30 11 / 0.4)" }}>
                     <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1021,7 +1102,7 @@ function TemplatesTab() {
                 )}
               </div>
             </div>
-            <button onClick={() => handleDelete(t.slug)} disabled={deletingSlug === t.slug}
+            <button onClick={() => handleDelete(t.slug)} disabled={deletingSlug === t.slug || editingSlug === t.slug}
               title="Ta bort mallfiler"
               className="transition-opacity hover:opacity-70 disabled:opacity-40 flex-shrink-0 ml-4"
               style={{ color: "rgb(118 30 11 / 0.3)" }}>
@@ -1450,6 +1531,178 @@ function KlaviyoTab() {
   );
 }
 
+// ─── Kontext tab ─────────────────────────────────────────────────────────────
+
+function KontextTab() {
+  const [content, setContent] = useState("");
+  const [savedContent, setSavedContent] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
+  const [regenStatus, setRegenStatus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saveConfirmed, setSaveConfirmed] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/site-context")
+      .then((r) => r.json())
+      .then((data) => { setContent(data.content); setSavedContent(data.content); })
+      .catch(() => setError("Kunde inte ladda kontext"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/site-context", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      if (!res.ok) { const d = await res.json(); throw new Error(d.error || "Sparning misslyckades"); }
+      setSavedContent(content);
+      setSaveConfirmed(true);
+      setTimeout(() => setSaveConfirmed(false), 2000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Fel vid sparning");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRegenerate = async () => {
+    setRegenerating(true);
+    setError(null);
+    setRegenStatus("Startar…");
+    try {
+      const res = await fetch("/api/site-context/regenerate", { method: "POST" });
+      if (!res.body) throw new Error("Inget svar från servern");
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = false;
+
+      const processLine = (line: string): boolean => {
+        if (!line.startsWith("data: ")) return false;
+        const json = line.slice(6).trim();
+        if (!json) return false;
+        const ev = JSON.parse(json);
+        if (ev.type === "progress") { setRegenStatus(ev.message); return false; }
+        if (ev.type === "heartbeat") return false;
+        if (ev.type === "done") { setContent(ev.content); setSavedContent(ev.content); setRegenStatus(""); return true; }
+        if (ev.type === "error") throw new Error(ev.message);
+        return false;
+      };
+
+      while (!finished) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+        for (const part of parts) {
+          if (finished) break;
+          for (const line of part.split("\n")) {
+            if (processLine(line)) { finished = true; break; }
+          }
+        }
+      }
+      if (!finished && buffer.trim()) {
+        for (const line of buffer.split("\n")) { if (processLine(line)) break; }
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Fel vid crawl");
+      setRegenStatus("");
+    } finally {
+      setRegenerating(false);
+    }
+  };
+
+  const isDirty = content !== savedContent;
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border p-12 text-center" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+        <Spinner className="w-6 h-6 mx-auto" />
+        <p className="text-sm mt-3" style={{ color: "rgb(118 30 11 / 0.45)" }}>Laddar kontext…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border p-6 space-y-4" style={{ background: "white", borderColor: "rgb(118 30 11 / 0.1)" }}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-bold" style={{ color: "#761e0b" }}>Sajt-kontext</p>
+            <p className="text-xs mt-0.5" style={{ color: "rgb(118 30 11 / 0.45)" }}>
+              Instruktioner som styr hur Claude genererar sidor. Redigera direkt eller uppdatera via crawl.
+            </p>
+          </div>
+          <PrimaryButton
+            onClick={handleRegenerate}
+            disabled={regenerating || saving}
+            className="px-4 py-2 flex-shrink-0 gap-1.5 text-xs"
+            color="brand"
+          >
+            {regenerating ? (
+              <><Spinner className="w-3.5 h-3.5" />{regenStatus || "Crawlar…"}</>
+            ) : (
+              <>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Uppdatera via crawl
+              </>
+            )}
+          </PrimaryButton>
+        </div>
+
+        <textarea
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          disabled={regenerating}
+          rows={28}
+          className={`${inputClass} resize-y font-mono text-xs`}
+          style={{ ...inputStyle, lineHeight: "1.6" }}
+        />
+      </div>
+
+      {error && (
+        <div className="rounded-xl px-4 py-3 border" style={{ background: "rgb(239 68 68 / 0.06)", borderColor: "rgb(239 68 68 / 0.2)" }}>
+          <p className="text-sm" style={{ color: "#b91c1c" }}>{error}</p>
+        </div>
+      )}
+
+      <PrimaryButton
+        onClick={handleSave}
+        disabled={saving || regenerating || !isDirty}
+        className="w-full py-3"
+      >
+        {saving ? (
+          <><Spinner className="w-4 h-4" />Sparar…</>
+        ) : saveConfirmed ? (
+          <>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+            </svg>
+            Sparat
+          </>
+        ) : (
+          <>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            {isDirty ? "Spara ändringar" : "Inga ändringar"}
+          </>
+        )}
+      </PrimaryButton>
+    </div>
+  );
+}
+
 // ─── Root layout ──────────────────────────────────────────────────────────────
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -1457,6 +1710,7 @@ const TAB_LABELS: Record<Tab, string> = {
   pages: "Redigera",
   templates: "Mallar",
   klaviyo: "Klaviyo",
+  kontext: "Kontext",
 };
 
 export default function Home() {
@@ -1504,7 +1758,8 @@ export default function Home() {
         {tab === "generate" ? <GenerateTab />
           : tab === "pages" ? <EditTab />
           : tab === "templates" ? <TemplatesTab />
-          : <KlaviyoTab />}
+          : tab === "klaviyo" ? <KlaviyoTab />
+          : <KontextTab />}
       </main>
     </div>
   );

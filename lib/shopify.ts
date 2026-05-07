@@ -42,6 +42,16 @@ export async function getActiveThemeId(): Promise<number> {
   return main.id;
 }
 
+export async function listAllTemplateKeys(themeId: number): Promise<string[]> {
+  const data = await shopifyFetch<{ assets: { key: string }[] }>(
+    `themes/${themeId}/assets.json`
+  );
+  return data.assets
+    .filter((a) => a.key.startsWith("templates/") && a.key.endsWith(".json"))
+    .map((a) => a.key)
+    .sort();
+}
+
 export async function listPageTemplates(themeId: number): Promise<string[]> {
   const data = await shopifyFetch<{ assets: { key: string }[] }>(
     `themes/${themeId}/assets.json`
@@ -259,4 +269,11 @@ export async function updateShopifyPage(
     handle: page.handle,
     url: `https://${SHOPIFY_DOMAIN}/pages/${page.handle}`,
   };
+}
+
+export async function renameShopifyPage(id: number, title: string): Promise<void> {
+  await shopifyFetch(`pages/${id}.json`, {
+    method: "PUT",
+    body: JSON.stringify({ page: { title } }),
+  });
 }
