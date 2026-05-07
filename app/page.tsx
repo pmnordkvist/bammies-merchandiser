@@ -251,6 +251,7 @@ function GenerateTab() {
     setLoading(true);
     setError(null);
     setResult(null);
+    setStatus("Startar…");
 
     try {
       const formData = new FormData();
@@ -269,33 +270,40 @@ function GenerateTab() {
       formData.append("publishPage", String(publishPage));
       for (const file of files) formData.append("files", file);
 
-      setStatus("Laddar upp dokument…");
-      await new Promise((r) => setTimeout(r, 500));
-      setStatus(
-        templateMode === "compose"
-          ? composeRefPageId
-            ? "Hämtar referenssida och komponerar sektioner…"
-            : "Komponerar sektioner med Claude…"
-          : templateMode === "clone"
-          ? "Läser källsidans struktur…"
-          : templateMode === "existing"
-          ? "Skapar sida med befintlig mall…"
-          : "Genererar landningssida med Claude…"
-      );
-
       const res = await fetch("/api/generate", { method: "POST", body: formData });
-      const data = await res.json();
+      if (!res.body) throw new Error("Inget svar från servern");
 
-      if (!res.ok) throw new Error(data.error || "Generering misslyckades");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
 
-      setStatus(
-        templateMode === "clone" || templateMode === "compose"
-          ? "Laddar upp mall till Shopify-tema…"
-          : "Publicerar till Shopify…"
-      );
-      await new Promise((r) => setTimeout(r, 300));
-      setResult(data.page);
-      setStatus("");
+      outer: while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split("\n\n");
+        buffer = parts.pop() ?? "";
+
+        for (const part of parts) {
+          for (const line of part.split("\n")) {
+            if (!line.startsWith("data: ")) continue;
+            const json = line.slice(6).trim();
+            if (!json) continue;
+            const event = JSON.parse(json);
+
+            if (event.type === "progress") {
+              setStatus(event.message);
+            } else if (event.type === "done") {
+              setResult(event.page);
+              setStatus("");
+              break outer;
+            } else if (event.type === "error") {
+              throw new Error(event.message);
+            }
+          }
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Något gick fel");
       setStatus("");

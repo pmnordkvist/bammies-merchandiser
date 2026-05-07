@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import {
   generateLandingPage,
   generateNativeSectionTemplate,
@@ -20,7 +20,6 @@ import { extractUrls, crawlUrls, formatCrawledContext } from "@/lib/crawler";
 
 export const maxDuration = 180;
 
-/** Convert a page title to a safe slug for section/template filenames */
 function toSlug(title: string): string {
   return title
     .toLowerCase()
@@ -30,186 +29,203 @@ function toSlug(title: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const uploadedFileIds: string[] = [];
+  const encoder = new TextEncoder();
 
-  try {
-    const formData = await req.formData();
-    const prompt = formData.get("prompt") as string;
-    const pageTitle = formData.get("pageTitle") as string;
-    const composeMode = formData.get("composeMode") === "true";
-    const existingTemplate = formData.get("existingTemplate") as string | null;
-    const clonePageId = formData.get("clonePageId") as string | null;
-    const composeRefPageId = formData.get("composeRefPageId") as string | null;
-    const publishPage = formData.get("publishPage") === "true";
-    const files = formData.getAll("files") as File[];
+  const stream = new ReadableStream({
+    async start(controller) {
+      const uploadedFileIds: string[] = [];
+      let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 
-    if (!pageTitle?.trim()) {
-      return NextResponse.json({ error: "Page title is required" }, { status: 400 });
-    }
+      const send = (data: object) => {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+      };
 
-    // Existing-template mode needs no prompt — skip validation
-    if (!existingTemplate && !prompt?.trim()) {
-      return NextResponse.json({ error: "Prompt is required" }, { status: 400 });
-    }
+      const startHeartbeat = () => {
+        heartbeatTimer = setInterval(() => {
+          try { send({ type: "heartbeat" }); } catch { stopHeartbeat(); }
+        }, 20000);
+      };
 
-    // Crawl any URLs mentioned in the prompt
-    const promptUrls = extractUrls(prompt ?? "");
-    const crawledPages = promptUrls.length > 0 ? await crawlUrls(promptUrls) : [];
-    const crawledContext = formatCrawledContext(crawledPages);
+      const stopHeartbeat = () => {
+        if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      };
 
-    // Split files into images (inline base64) and documents (Files API)
-    const images: ImageAttachment[] = [];
-    for (const file of files) {
-      if (file.size === 0) continue;
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const mimeType = file.type || "application/octet-stream";
+      try {
+        const formData = await req.formData();
+        const prompt = formData.get("prompt") as string;
+        const pageTitle = formData.get("pageTitle") as string;
+        const composeMode = formData.get("composeMode") === "true";
+        const existingTemplate = formData.get("existingTemplate") as string | null;
+        const clonePageId = formData.get("clonePageId") as string | null;
+        const composeRefPageId = formData.get("composeRefPageId") as string | null;
+        const publishPage = formData.get("publishPage") === "true";
+        const files = formData.getAll("files") as File[];
 
-      if (isImageMimeType(mimeType)) {
-        if (buffer.length > 5 * 1024 * 1024) {
-          console.warn(`Skipping image "${file.name}" (${(buffer.length / 1024 / 1024).toFixed(1)} MB) — exceeds Claude's 5 MB limit`);
+        if (!pageTitle?.trim()) {
+          send({ type: "error", message: "Page title is required" });
+          return;
+        }
+        if (!existingTemplate && !prompt?.trim()) {
+          send({ type: "error", message: "Prompt is required" });
+          return;
+        }
+
+        // Upload files
+        const images: ImageAttachment[] = [];
+        const hasFiles = files.some((f) => f.size > 0);
+        if (hasFiles) send({ type: "progress", message: "Laddar upp dokument…" });
+
+        for (const file of files) {
+          if (file.size === 0) continue;
+          const buffer = Buffer.from(await file.arrayBuffer());
+          const mimeType = file.type || "application/octet-stream";
+
+          if (isImageMimeType(mimeType)) {
+            if (buffer.length > 5 * 1024 * 1024) {
+              console.warn(`Skipping image "${file.name}" — exceeds 5 MB`);
+            } else {
+              images.push({ base64: buffer.toString("base64"), mediaType: mimeType as ImageAttachment["mediaType"] });
+            }
+          } else {
+            const fileId = await uploadFileToAnthropic(buffer, file.name, mimeType);
+            uploadedFileIds.push(fileId);
+          }
+        }
+
+        // Crawl URLs
+        const promptUrls = extractUrls(prompt ?? "");
+        if (promptUrls.length > 0) send({ type: "progress", message: "Hämtar webbsidor…" });
+        const crawledPages = promptUrls.length > 0 ? await crawlUrls(promptUrls) : [];
+        const crawledContext = formatCrawledContext(crawledPages);
+
+        let page;
+
+        if (existingTemplate) {
+          send({ type: "progress", message: "Skapar sida med befintlig mall…" });
+          page = await createShopifyPage(pageTitle, "", existingTemplate, publishPage);
+
+        } else if (clonePageId) {
+          const slug = toSlug(pageTitle);
+          const templateSuffix = `lpg-${slug}`;
+          const themeId = await getActiveThemeId();
+
+          send({ type: "progress", message: "Läser källsidans struktur…" });
+
+          let sourceJson: string | null = null;
+          let isLiquid = false;
+          let sourceLabel: string;
+
+          if (clonePageId === "homepage") {
+            sourceLabel = "Homepage";
+            const candidates = [
+              { key: "templates/index.json", liquid: false },
+              { key: "templates/index.liquid", liquid: true },
+            ];
+            for (const candidate of candidates) {
+              const content = await getThemeAsset(themeId, candidate.key);
+              if (content) { sourceJson = content; isLiquid = candidate.liquid; break; }
+            }
+            if (!sourceJson) throw new Error("Could not read the homepage template from your active theme");
+          } else {
+            const sourcePage = await getShopifyPage(parseInt(clonePageId, 10));
+            sourceLabel = sourcePage.title;
+            const suffix = sourcePage.template_suffix;
+            const handle = sourcePage.handle;
+            const candidates: { key: string; liquid: boolean }[] = [];
+            if (suffix) {
+              candidates.push({ key: `templates/page.${suffix}.json`, liquid: false });
+              candidates.push({ key: `templates/page.${suffix}.liquid`, liquid: true });
+            }
+            candidates.push({ key: `templates/page.${handle}.json`, liquid: false });
+            candidates.push({ key: `templates/page.${handle}.liquid`, liquid: true });
+            candidates.push({ key: "templates/page.json", liquid: false });
+            candidates.push({ key: "templates/page.liquid", liquid: true });
+            for (const candidate of candidates) {
+              const content = await getThemeAsset(themeId, candidate.key);
+              if (content) { sourceJson = content; isLiquid = candidate.liquid; break; }
+            }
+            if (!sourceJson) {
+              const tried = candidates.map((c) => c.key).join(", ");
+              throw new Error(`Could not find a template for "${sourceLabel}" (tried: ${tried})`);
+            }
+          }
+
+          send({ type: "progress", message: "Genererar nytt innehåll med Claude…" });
+          startHeartbeat();
+          const newTemplateJson = await generateTemplateFromClone(sourceJson, isLiquid, prompt, slug, uploadedFileIds, crawledContext, images);
+          stopHeartbeat();
+
+          send({ type: "progress", message: "Laddar upp mall till Shopify-tema…" });
+          await upsertThemeAsset(themeId, `templates/page.${templateSuffix}.json`, sanitizeTemplateJson(newTemplateJson));
+          page = await createShopifyPage(pageTitle, "", templateSuffix, publishPage);
+
+        } else if (composeMode) {
+          const slug = toSlug(pageTitle);
+          const templateSuffix = `lpg-${slug}`;
+
+          let refTemplateJson: string | undefined;
+          let refLabel: string | undefined;
+
+          if (composeRefPageId) {
+            send({ type: "progress", message: "Hämtar referenssida…" });
+            const themeIdForRef = await getActiveThemeId();
+            if (composeRefPageId === "homepage") {
+              refLabel = "Startsida";
+              const content = await getThemeAsset(themeIdForRef, "templates/index.json");
+              if (content) refTemplateJson = content;
+            } else {
+              const refPage = await getShopifyPage(parseInt(composeRefPageId, 10));
+              refLabel = refPage.title;
+              const candidates = refPage.template_suffix
+                ? [`templates/page.${refPage.template_suffix}.json`, `templates/page.${refPage.handle}.json`, "templates/page.json"]
+                : [`templates/page.${refPage.handle}.json`, "templates/page.json"];
+              for (const key of candidates) {
+                const content = await getThemeAsset(themeIdForRef, key);
+                if (content) { refTemplateJson = content; break; }
+              }
+            }
+          }
+
+          send({ type: "progress", message: "Komponerar sektioner med Claude…" });
+          startHeartbeat();
+          const nativeTemplateJson = await generateNativeSectionTemplate(prompt, slug, uploadedFileIds, crawledContext, images, refTemplateJson, refLabel);
+          stopHeartbeat();
+
+          send({ type: "progress", message: "Laddar upp mall till Shopify-tema…" });
+          const themeId = await getActiveThemeId();
+          await upsertThemeAsset(themeId, `templates/page.${templateSuffix}.json`, sanitizeTemplateJson(nativeTemplateJson));
+          page = await createShopifyPage(pageTitle, "", templateSuffix, publishPage);
+
         } else {
-          images.push({
-            base64: buffer.toString("base64"),
-            mediaType: mimeType as ImageAttachment["mediaType"],
-          });
+          send({ type: "progress", message: "Genererar landningssida med Claude…" });
+          startHeartbeat();
+          const html = await generateLandingPage(prompt, uploadedFileIds, crawledContext, images);
+          stopHeartbeat();
+
+          send({ type: "progress", message: "Publicerar till Shopify…" });
+          page = await createShopifyPage(pageTitle, html, undefined, publishPage);
         }
-      } else {
-        const fileId = await uploadFileToAnthropic(buffer, file.name, mimeType);
-        uploadedFileIds.push(fileId);
+
+        await Promise.all(uploadedFileIds.map(deleteAnthropicFile));
+        send({ type: "done", page });
+
+      } catch (err) {
+        stopHeartbeat();
+        await Promise.all(uploadedFileIds.map(deleteAnthropicFile)).catch(() => {});
+        console.error("Generate error:", err);
+        send({ type: "error", message: err instanceof Error ? err.message : "Unknown error" });
+      } finally {
+        stopHeartbeat();
+        controller.close();
       }
-    }
+    },
+  });
 
-    let page;
-
-    if (existingTemplate) {
-      // Just create the page pointing at the chosen template — no generation needed
-      page = await createShopifyPage(pageTitle, "", existingTemplate, publishPage);
-    } else if (clonePageId) {
-      // Clone the structure of an existing page/homepage JSON template, fill with new content
-      const slug = toSlug(pageTitle);
-      const templateSuffix = `lpg-${slug}`;
-
-      const themeId = await getActiveThemeId();
-
-      let sourceJson: string | null = null;
-      let isLiquid = false;
-      let sourceLabel: string;
-
-      if (clonePageId === "homepage") {
-        // Clone from the store homepage (templates/index.json)
-        sourceLabel = "Homepage";
-        const candidates: { key: string; liquid: boolean }[] = [
-          { key: "templates/index.json", liquid: false },
-          { key: "templates/index.liquid", liquid: true },
-        ];
-        for (const candidate of candidates) {
-          const content = await getThemeAsset(themeId, candidate.key);
-          if (content) {
-            sourceJson = content;
-            isLiquid = candidate.liquid;
-            break;
-          }
-        }
-        if (!sourceJson) {
-          throw new Error("Could not read the homepage template (templates/index.json) from your active theme");
-        }
-      } else {
-        // Clone from an existing page
-        const sourcePage = await getShopifyPage(parseInt(clonePageId, 10));
-        sourceLabel = sourcePage.title;
-        const suffix = sourcePage.template_suffix;
-        const handle = sourcePage.handle;
-
-        const candidates: { key: string; liquid: boolean }[] = [];
-        if (suffix) {
-          candidates.push({ key: `templates/page.${suffix}.json`, liquid: false });
-          candidates.push({ key: `templates/page.${suffix}.liquid`, liquid: true });
-        }
-        candidates.push({ key: `templates/page.${handle}.json`, liquid: false });
-        candidates.push({ key: `templates/page.${handle}.liquid`, liquid: true });
-        candidates.push({ key: "templates/page.json", liquid: false });
-        candidates.push({ key: "templates/page.liquid", liquid: true });
-
-        for (const candidate of candidates) {
-          const content = await getThemeAsset(themeId, candidate.key);
-          if (content) {
-            sourceJson = content;
-            isLiquid = candidate.liquid;
-            break;
-          }
-        }
-
-        if (!sourceJson) {
-          const tried = candidates.map((c) => c.key).join(", ");
-          throw new Error(`Could not find a template for "${sourceLabel}" in your active theme (tried: ${tried})`);
-        }
-      }
-
-      const newTemplateJson = await generateTemplateFromClone(
-        sourceJson,
-        isLiquid,
-        prompt,
-        slug,
-        uploadedFileIds,
-        crawledContext,
-        images
-      );
-
-      await upsertThemeAsset(themeId, `templates/page.${templateSuffix}.json`, sanitizeTemplateJson(newTemplateJson));
-      page = await createShopifyPage(pageTitle, "", templateSuffix, publishPage);
-    } else if (composeMode) {
-      // Compose a multi-section JSON template from native Juli Theme section types
-      const slug = toSlug(pageTitle);
-      const templateSuffix = `lpg-${slug}`;
-
-      // Optionally fetch a reference page template to guide Claude's composition
-      let refTemplateJson: string | undefined;
-      let refLabel: string | undefined;
-      if (composeRefPageId) {
-        const themeIdForRef = await getActiveThemeId();
-        if (composeRefPageId === "homepage") {
-          refLabel = "Startsida";
-          const content = await getThemeAsset(themeIdForRef, "templates/index.json");
-          if (content) refTemplateJson = content;
-        } else {
-          const refPage = await getShopifyPage(parseInt(composeRefPageId, 10));
-          refLabel = refPage.title;
-          const candidates = refPage.template_suffix
-            ? [`templates/page.${refPage.template_suffix}.json`, `templates/page.${refPage.handle}.json`, "templates/page.json"]
-            : [`templates/page.${refPage.handle}.json`, "templates/page.json"];
-          for (const key of candidates) {
-            const content = await getThemeAsset(themeIdForRef, key);
-            if (content) { refTemplateJson = content; break; }
-          }
-        }
-      }
-
-      const nativeTemplateJson = await generateNativeSectionTemplate(
-        prompt,
-        slug,
-        uploadedFileIds,
-        crawledContext,
-        images,
-        refTemplateJson,
-        refLabel
-      );
-
-      const themeId = await getActiveThemeId();
-      await upsertThemeAsset(themeId, `templates/page.${templateSuffix}.json`, sanitizeTemplateJson(nativeTemplateJson));
-      page = await createShopifyPage(pageTitle, "", templateSuffix, publishPage);
-    } else {
-      // HTML mode: generate raw HTML into body_html
-      const html = await generateLandingPage(prompt, uploadedFileIds, crawledContext, images);
-      page = await createShopifyPage(pageTitle, html, undefined, publishPage);
-    }
-
-    await Promise.all(uploadedFileIds.map(deleteAnthropicFile));
-
-    return NextResponse.json({ success: true, page });
-  } catch (err) {
-    await Promise.all(uploadedFileIds.map(deleteAnthropicFile));
-    console.error("Generate error:", err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return NextResponse.json({ error: message }, { status: 500 });
-  }
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+    },
+  });
 }
